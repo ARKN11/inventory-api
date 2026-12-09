@@ -3,9 +3,9 @@ from copy import deepcopy
 import pytest
 from fastapi.testclient import TestClient
 
-from dotin_lab_inventory_api import main
+from inventory_api import main
 
-from dotin_lab_inventory_api.repositories import product_repository as repository
+from inventory_api.repositories import product_repository as repository
 
 INITIAL_PRODUCTS = [
     {"id": 10, "name": "Keyboard", "price": 85, "stock": 20, "category": "Electronics"},
@@ -29,7 +29,7 @@ def test_root_returns_api_message(client):
     response = client.get("/")
 
     assert response.status_code == 200
-    assert response.json() == {"message": "Dotin Lab Inventory API"}
+    assert response.json() == {"message": "Inventory API"}
 
 
 def test_get_products_returns_all_products(client):
@@ -165,8 +165,10 @@ def test_patch_rejects_explicit_null_values(client):
     response = client.patch("/products/25", json={"name": None, "price": 35})
 
     assert response.status_code == 422
-    assert response.json()["detail"] == "Field 'name' cannot be set to None"
-
+    assert any(
+        "Field 'name' cannot be set to None" in error["msg"]
+        for error in response.json()["detail"]
+    )
     unchanged_product = client.get("/products/25")
     assert unchanged_product.status_code == 200
     assert unchanged_product.json() == {

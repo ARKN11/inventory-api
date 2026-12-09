@@ -1,105 +1,211 @@
-# Dotin Lab Inventory Management API
+# Inventory API
 
-An educational inventory management REST API built with Python and FastAPI as part of Dotin Lab backend engineering training.
+A RESTful API for managing products and inventory operations, built with **FastAPI**, **Pydantic v2**, and modern Python.
 
-The project is being developed incrementally throughout the internship. It currently uses in-memory storage; database persistence and a layered architecture are planned for later stages.
+This project is being developed as part of the Dotin Lab Backend Internship. Its primary goal is to build a clean, maintainable, and well-tested backend application while applying professional Python and FastAPI development practices.
 
-## Current Development Stage
+## Overview
 
-**Completed:** FastAPI foundations, routing, REST API design, request validation, response models, error handling, filtering, pagination, and core inventory operations.
+Inventory API provides endpoints for managing product information and performing basic inventory operations.
 
-**Current implementation:** An in-memory product inventory API.
+The application currently uses in-memory storage and is designed as a learning project that will progressively evolve toward a database-backed backend application.
 
-## Features
+### Current Features
 
-- List products with optional category filtering and name search.
-- Paginate product results with `limit` and `skip`.
-- Retrieve a product by its ID.
-- Create products with server-generated IDs.
-- Replace a product using `PUT`.
-- Partially update a product using `PATCH`.
-- Delete a product.
+- Create, retrieve, update, and delete products.
+- Retrieve a list of products.
+- Filter products by category.
+- Search products by name.
+- Paginate product listings using `skip` and `limit`.
 - Increase product stock.
-- Validate request data and query parameters with Pydantic.
-- Return appropriate HTTP status codes and 404 errors.
+- Validate request data using Pydantic.
+- Return appropriate HTTP status codes and error responses.
+- Generate a unique request ID for each request.
+- Measure request processing time.
+- Log request lifecycle information.
+- Automated API and repository tests.
+- Static type checking with MyPy.
 
-## Tech Stack
+## Technology Stack
 
-- Python 3.12+
-- FastAPI
-- Pydantic
-- Uvicorn (through FastAPI standard dependencies)
-- uv for dependency and environment management
-- pytest and HTTPX for automated API tests
-- MyPy for static type checking
+| Technology  | Purpose                                  |
+| ----------- | ---------------------------------------- |
+| Python      | Main programming language                |
+| FastAPI     | API framework                            |
+| Pydantic v2 | Data validation and serialization        |
+| Uvicorn     | ASGI server                              |
+| uv          | Python project and dependency management |
+| pytest      | Automated testing                        |
+| HTTPX       | HTTP client for API tests                |
+| MyPy        | Static type checking                     |
+| Git         | Version control                          |
+| Docker      | Development infrastructure               |
+| PostgreSQL  | Planned database integration             |
 
 ## Project Structure
 
 ```text
-.
+inventory-api/
+│
 ├── src/
-│   └── dotin_lab_inventory_api/
-│       ├── __init__.py
-│       └── main.py
+│   └── inventory_api/
+│       │
+│       ├── main.py
+│       │
+│       ├── routers/
+│       │   └── products.py
+│       │
+│       ├── schemas/
+│       │   └── product.py
+│       │
+│       ├── services/
+│       │   └── product_service.py
+│       │
+│       ├── repositories/
+│       │   └── product_repository.py
+│       │
+│       └── middleware/
+│           └── observability.py
+│
 ├── tests/
-│   └── test_products.py
-├── .gitignore
-├── .python-version
-├── README.md
+│   ├── test_products.py
+│   └── test_product_repository.py
+│
 ├── pyproject.toml
-└── uv.lock
+├── uv.lock
+├── .gitignore
+└── README.md
 ```
 
-## Getting Started
+## Architecture
 
-### Prerequisites
+The application follows a **Monolithic Architecture with Layer-Based Organization**.
 
-- Python 3.12 or newer
-- uv
+The application runs as a single deployable unit, while its source code is separated into components with distinct responsibilities.
 
-Install uv by following the [official installation guide](https://docs.astral.sh/uv/getting-started/installation/).
+### Application Layers
 
-### Install dependencies
+#### 1. Router Layer
 
-Clone the repository and move into the project directory:
+Location: `routers/`
 
-```bash
-git clone https://github.com/ARKN11/dotin-lab-inventory-api.git
-cd dotin-lab-inventory-api
+Responsible for:
+
+- Defining API endpoints.
+- Handling HTTP requests and responses.
+- Validating request parameters.
+- Returning appropriate HTTP status codes.
+- Translating application errors into HTTP responses.
+
+#### 2. Schema Layer
+
+Location: `schemas/`
+
+Responsible for:
+
+- Defining request and response models.
+- Validating incoming data.
+- Defining reusable field constraints.
+- Providing typed data structures.
+
+Pydantic models are used for runtime validation and serialization.
+
+#### 3. Service Layer
+
+Location: `services/`
+
+Responsible for:
+
+- Implementing application and business logic.
+- Coordinating operations.
+- Applying inventory-related rules.
+- Communicating with the data access layer.
+
+#### 4. Repository Layer
+
+Location: `repositories/`
+
+Responsible for:
+
+- Providing data access operations.
+- Managing the current in-memory product collection.
+- Encapsulating basic CRUD operations.
+
+The repository implementation is currently based on an in-memory data structure. Its long-term role will be evaluated during database integration.
+
+#### 5. Middleware Layer
+
+Location: `middleware/`
+
+Responsible for cross-cutting request processing.
+
+The current observability middleware:
+
+- Generates a request ID.
+- Records request processing time.
+- Logs request lifecycle information.
+- Adds `X-Request-ID` and `X-Process-Time` response headers when a response is available.
+
+### Request Lifecycle
+
+A typical product request follows this flow:
+
+```text
+Client
+  |
+  v
+Middleware
+  |
+  v
+Router
+  |
+  v
+Service
+  |
+  v
+Repository
+  |
+  v
+In-Memory Storage
 ```
 
-Install the project and its development dependencies:
-
-```bash
-uv sync --group dev
-```
-
-### Run the API
-
-```bash
-uv run fastapi dev src/dotin_lab_inventory_api/main.py
-```
-
-The local API is available at:
-
-- API root: http://127.0.0.1:8000/
-- Interactive Swagger UI: http://127.0.0.1:8000/docs
-- ReDoc: http://127.0.0.1:8000/redoc
+The response travels back through the application layers and middleware to the client.
 
 ## API Endpoints
 
-| Method | Endpoint | Description |
-|---|---|---|
-| GET | `/` | API welcome message |
-| GET | `/products` | List products; supports `category`, `search`, `limit`, and `skip` |
-| GET | `/products/{product_id}` | Retrieve a product |
-| POST | `/products` | Create a product (201 Created) |
-| PUT | `/products/{product_id}` | Replace all editable product fields |
-| PATCH | `/products/{product_id}` | Partially update supplied fields |
-| DELETE | `/products/{product_id}` | Delete a product (204 No Content) |
-| POST | `/products/{product_id}/increase-stock` | Increase stock using the `quantity` query parameter |
+Base URL:
 
-### Example requests
+```text
+http://127.0.0.1:8000
+```
+
+| Method | Endpoint                                | Description                |
+| ------ | --------------------------------------- | -------------------------- |
+| GET    | `/`                                     | Root endpoint              |
+| GET    | `/products`                             | Retrieve products          |
+| GET    | `/products/{product_id}`                | Retrieve a product         |
+| POST   | `/products`                             | Create a product           |
+| PUT    | `/products/{product_id}`                | Replace a product          |
+| PATCH  | `/products/{product_id}`                | Partially update a product |
+| DELETE | `/products/{product_id}`                | Delete a product           |
+| POST   | `/products/{product_id}/increase-stock` | Increase product stock     |
+
+### Product Filtering and Pagination
+
+The product listing endpoint supports:
+
+- `category`: Filter products by category.
+- `search`: Search products by name.
+- `skip`: Number of records to skip.
+- `limit`: Maximum number of records to return.
+
+Example:
+
+```http
+GET /products?category=Electronics&search=keyboard&skip=0&limit=10
+```
+
+### Example Product Request
 
 Create a product:
 
@@ -110,89 +216,130 @@ Content-Type: application/json
 
 ```json
 {
-  "name": "Webcam",
-  "price": 75,
-  "stock": 12,
+  "name": "Keyboard",
+  "price": 85,
+  "stock": 20,
   "category": "Electronics"
 }
 ```
 
-Filter and paginate products:
+Example response:
 
-```http
-GET /products?category=electronics&search=key&limit=10&skip=0
+```json
+{
+  "id": 64,
+  "name": "Keyboard",
+  "price": 85,
+  "stock": 20,
+  "category": "Electronics"
+}
 ```
 
-Increase stock:
+The product ID shown is illustrative; actual IDs depend on the current in-memory data.
 
-```http
-POST /products/25/increase-stock?quantity=5
-```
+## Getting Started
 
-## Automated Tests
+### Prerequisites
 
-The repository includes API tests using pytest and FastAPI's `TestClient`.
+- Python 3.12 or newer.
+- uv package manager.
+- Git.
 
-Run the complete test suite:
+### 1. Clone the Repository
 
 ```bash
-uv run pytest
+git clone https://github.com/ARKN11/inventory-api.git
+cd inventory-api
 ```
 
-Run tests with a concise summary:
+### 2. Install Dependencies
+
+```bash
+uv sync --all-groups
+```
+
+### 3. Run the Development Server
+
+```bash
+uv run fastapi dev
+```
+
+The API will be available at:
+
+```text
+http://127.0.0.1:8000
+```
+
+### 4. Explore API Documentation
+
+FastAPI automatically generates interactive API documentation.
+
+- Swagger UI: `http://127.0.0.1:8000/docs`
+- ReDoc: `http://127.0.0.1:8000/redoc`
+
+## Testing and Code Quality
+
+### Run Tests
 
 ```bash
 uv run pytest -q
 ```
 
-The tests cover:
-
-- Root endpoint behavior.
-- Product listing, category filtering, search, and pagination.
-- Query parameter validation.
-- Product retrieval and 404 responses.
-- Product creation and request validation.
-- PUT replacement and PATCH partial updates.
-- DELETE behavior and empty 204 responses.
-- Stock increase and invalid quantities.
-
-Each test receives an isolated copy of the initial in-memory product data, so test execution order does not affect results.
-
-## Static Type Checking
-
-The project uses MyPy to detect type inconsistencies without executing the application.
-
-Run MyPy against the application source:
+### Run Static Type Checking
 
 ```bash
-uv run mypy src/
+uv run mypy src
 ```
 
-The initial MyPy configuration is intentionally moderate. Type-checking strictness will be increased as the application architecture and typing practices are developed during the internship.
+### Check Code Formatting and Whitespace
+
+```bash
+git diff --check
+```
 
 ## Current Limitations
 
-- Product data is stored in memory and resets when the application restarts.
-- There is no database integration yet.
-- Authentication and authorization are not implemented yet.
-- The application has not yet been refactored into separate API, schema, service, and repository layers.
-- The automated tests currently cover the API behavior; broader integration and database tests will be added as the project evolves.
+The project is still under active development.
 
-These limitations are intentional at this stage of the internship and will be addressed in later development phases.
+Current limitations include:
 
-## Roadmap
+- Product data is stored in memory.
+- Data is lost when the application restarts.
+- There is no persistent database integration yet.
+- There is no authentication or authorization system.
+- There is no multi-warehouse inventory management.
+- There is no inventory movement history.
+- The current repository implementation is not yet backed by SQLAlchemy or PostgreSQL.
 
-Planned improvements include:
+These limitations are intentional at this stage of development.
 
-- Pydantic schema and validation refinements.
-- Modular routing and layered application architecture.
-- Dependency injection and centralized error handling.
-- PostgreSQL integration with SQLAlchemy 2.
-- Database migrations with Alembic.
-- User authentication with JWT.
-- Role-based authorization.
-- Expanded automated test coverage and code quality tooling.
+## Development Roadmap
+
+The project will progressively evolve through the following areas:
+
+1. Architecture refinement and code quality improvements.
+2. Advanced Python concepts, including asynchronous programming and generators.
+3. PostgreSQL integration and SQLAlchemy 2.
+4. Database migrations using Alembic.
+5. Authentication and authorization.
+6. Automated testing and improved error handling.
+7. Docker-based application deployment.
+8. Additional inventory management capabilities.
+
+Further features will be introduced based on actual application requirements rather than architectural patterns alone.
+
+## Development Philosophy
+
+The project emphasizes:
+
+- Separation of responsibilities.
+- Readable and maintainable code.
+- Strong typing and data validation.
+- Meaningful automated tests.
+- Explicit architectural decisions.
+- Incremental development through Git branches and pull requests.
+- Understanding implementation decisions rather than simply adding features.
 
 ## Project Context
 
-This repository is part of the Dotin Lab backend engineering internship learning path. The implementation is intentionally incremental: new architecture and infrastructure are introduced as their corresponding topics are covered.
+Developed as part of the **Dotin Lab Backend Internship**, with a focus on professional backend engineering practices and modern Python development.

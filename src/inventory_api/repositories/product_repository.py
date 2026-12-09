@@ -1,4 +1,4 @@
-from dotin_lab_inventory_api.schemas.product import ProductData, ProductUpdateData, ProductCreateData
+from inventory_api.schemas.product import ProductData, ProductUpdateData, ProductCreateData
 
 products: list[ProductData] = [
     {"id": 10, "name": "Keyboard", "price": 85, "stock": 20, "category": "Electronics"},

@@ -13,6 +13,24 @@ ProductStock = Annotated[int, Field(ge=0)]
 ProductCategory = Annotated[str, Field(min_length=2, max_length=100)]
 
 
+class ProductFilters(BaseModel):
+    category: ProductCategory | None = None
+    search: ProductName | None = None
+
+    @field_validator("category", "search", mode="before")
+    @classmethod
+    def normalize_filter_text(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+
+        value = value.strip()
+
+        if not value:
+            raise ValueError("Filter cannot contain only whitespace")
+
+        return value
+
+
 def validate_text(value: str) -> str:
     if not value.strip():
         raise ValueError("Value cannot contain only whitespace")
@@ -54,6 +72,11 @@ class ProductUpdate(BaseModel):
     def validate_update(self) -> Self:
         if not self.model_fields_set:
             raise ValueError("At least one field must be provided")
+
+        for field in self.model_fields_set:
+            if getattr(self, field) is None:
+                raise ValueError(f"Field '{field}' cannot be set to None")
+
         return self
 
 

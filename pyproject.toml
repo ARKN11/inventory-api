@@ -1,5 +1,5 @@
 [project]
-name = "dotin-lab-inventory-api"
+name = "inventory-api"
 version = "0.1.0"
 description = "An inventory management REST API built with Python and FastAPI as part of Dotin Lab backend engineering training."
 readme = "README.md"
@@ -30,4 +30,4 @@ requires = ["uv_build>=0.13.7,<0.14.0"]
 build-backend = "uv_build"
 
 [tool.fastapi]
-entrypoint = "dotin_lab_inventory_api.main:app"
+entrypoint = "inventory_api.main:app"

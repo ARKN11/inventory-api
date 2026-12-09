@@ -1,9 +1,9 @@
-from dotin_lab_inventory_api.schemas.product import (
+from inventory_api.schemas.product import (
     ProductData,
     ProductCreateData,
     ProductUpdateData,
 )
-from dotin_lab_inventory_api.repositories import product_repository
+from inventory_api.repositories import product_repository
 
 
 def increase_stock(product_id: int, amount: int) -> ProductData | None:
@@ -22,20 +22,19 @@ def get_products(
     limit: int,
 ) -> list[ProductData]:
     products = product_repository.get_all()
+
     if category is not None:
-        category = category.lower().strip()
-        if not category:
-            raise ValueError("Category cannot contain only whitespace")
+        category = category.lower()
         products = [
             product for product in products if product["category"].lower() == category
         ]
+
     if search is not None:
-        search = search.lower().strip()
-        if not search:
-            raise ValueError("Search cannot contain only whitespace")
+        search = search.lower()
         products = [
             product for product in products if search in product["name"].lower()
         ]
+
     return products[skip : skip + limit]
 
 
