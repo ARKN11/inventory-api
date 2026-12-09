@@ -165,8 +165,10 @@ def test_patch_rejects_explicit_null_values(client):
     response = client.patch("/products/25", json={"name": None, "price": 35})
 
     assert response.status_code == 422
-    assert response.json()["detail"] == "Field 'name' cannot be set to None"
-
+    assert any(
+        "Field 'name' cannot be set to None" in error["msg"]
+        for error in response.json()["detail"]
+    )
     unchanged_product = client.get("/products/25")
     assert unchanged_product.status_code == 200
     assert unchanged_product.json() == {

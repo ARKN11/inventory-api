@@ -10,6 +10,7 @@ from inventory_api.schemas.product import (
     ProductCreate,
     ProductCreateData,
     ProductData,
+    ProductFilters,
     ProductReplacement,
     ProductResponse,
     ProductUpdate,
@@ -22,16 +23,16 @@ router = APIRouter(prefix="/products", tags=["Products"])
 
 @router.get("", response_model=list[ProductResponse])
 def get_products(
+    filters: Annotated[ProductFilters, Query()],
     skip: int = Query(default=0, ge=0),
     limit: int = Query(default=10, ge=1, le=100),
-    category: str | None = Query(default=None, min_length=2, max_length=100),
-    search: str | None = Query(default=None, min_length=2, max_length=100),
 ) -> list[ProductData]:
-    try:
-        products = product_service.get_products(category, search, skip, limit)
-    except ValueError as e:
-        raise invalid_product_data(message=str(e)) from e
-    return products
+    return product_service.get_products(
+        filters.category,
+        filters.search,
+        skip,
+        limit,
+    )
 
 
 @router.get("/{product_id}", response_model=ProductResponse)
@@ -62,9 +63,6 @@ def update_product(product_id: int, product: ProductReplacement) -> ProductData:
 
 @router.patch("/{product_id}", response_model=ProductResponse)
 def partial_update_product(product_id: int, product: ProductUpdate) -> ProductData:
-    for field in product.model_fields_set:
-        if getattr(product, field) is None:
-            raise invalid_product_data(message=f"Field '{field}' cannot be set to None")
     updated_product = product_service.update_product(
         product_id, cast(ProductUpdateData, product.model_dump(exclude_unset=True))
     )
