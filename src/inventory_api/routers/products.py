@@ -2,7 +2,7 @@ from typing import Annotated, cast
 
 from fastapi import APIRouter, HTTPException, Query, status, Depends
 
-from dotin_lab_inventory_api.schemas.product import (
+from inventory_api.schemas.product import (
     ProductCreate,
     ProductCreateData,
     ProductData,
@@ -11,8 +11,8 @@ from dotin_lab_inventory_api.schemas.product import (
     ProductUpdate,
     ProductUpdateData,
 )
-from dotin_lab_inventory_api.services import product_service
-from dotin_lab_inventory_api.dependencies.pagination import get_pagination
+from inventory_api.services import product_service
+from inventory_api.dependencies.pagination import get_pagination
 
 router = APIRouter(prefix="/products", tags=["Products"])
 

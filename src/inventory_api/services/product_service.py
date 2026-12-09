@@ -1,9 +1,9 @@
-from dotin_lab_inventory_api.schemas.product import (
+from inventory_api.schemas.product import (
     ProductData,
     ProductCreateData,
     ProductUpdateData,
 )
-from dotin_lab_inventory_api.repositories import product_repository
+from inventory_api.repositories import product_repository
 
 
 def increase_stock(product_id: int, amount: int) -> ProductData | None:

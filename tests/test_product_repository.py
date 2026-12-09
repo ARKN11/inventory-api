@@ -1,4 +1,4 @@
-from dotin_lab_inventory_api.repositories import product_repository as repository
+from inventory_api.repositories import product_repository as repository
 
 import pytest
 

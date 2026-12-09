@@ -3,9 +3,9 @@ from copy import deepcopy
 import pytest
 from fastapi.testclient import TestClient
 
-from dotin_lab_inventory_api import main
+from inventory_api import main
 
-from dotin_lab_inventory_api.repositories import product_repository as repository
+from inventory_api.repositories import product_repository as repository
 
 INITIAL_PRODUCTS = [
     {"id": 10, "name": "Keyboard", "price": 85, "stock": 20, "category": "Electronics"},
