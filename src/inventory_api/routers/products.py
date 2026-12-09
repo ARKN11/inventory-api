@@ -1,7 +1,11 @@
 from typing import Annotated, cast
 
-from fastapi import APIRouter, HTTPException, Query, status, Depends
+from fastapi import APIRouter, Query, status, Depends
 
+from inventory_api.exceptions.http import (
+    invalid_product_data,
+    product_not_found,
+)
 from inventory_api.schemas.product import (
     ProductCreate,
     ProductCreateData,
@@ -28,9 +32,7 @@ def get_products(
             category, search, pagination["skip"], pagination["limit"]
         )
     except ValueError as e:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(e)
-        ) from e
+        raise invalid_product_data(message=str(e)) from e
     return products
 
 
@@ -38,9 +40,7 @@ def get_products(
 def get_product(product_id: int) -> ProductData:
     product = product_service.get_product(product_id)
     if product is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Product not found"
-        )
+        raise product_not_found()
     return product
 
 
@@ -58,9 +58,7 @@ def update_product(product_id: int, product: ProductReplacement) -> ProductData:
         product_id, cast(ProductUpdateData, product.model_dump())
     )
     if new_product is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Product not found"
-        )
+        raise product_not_found()
     return new_product
 
 
@@ -68,17 +66,12 @@ def update_product(product_id: int, product: ProductReplacement) -> ProductData:
 def partial_update_product(product_id: int, product: ProductUpdate) -> ProductData:
     for field in product.model_fields_set:
         if getattr(product, field) is None:
-            raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-                detail=f"Field '{field}' cannot be set to None",
-            )
+            raise invalid_product_data(message=f"Field '{field}' cannot be set to None")
     updated_product = product_service.update_product(
         product_id, cast(ProductUpdateData, product.model_dump(exclude_unset=True))
     )
     if updated_product is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Product not found"
-        )
+        raise product_not_found()
     return updated_product
 
 
@@ -86,9 +79,7 @@ def partial_update_product(product_id: int, product: ProductUpdate) -> ProductDa
 def delete_product(product_id: int) -> None:
     deleted = product_service.delete_product(product_id)
     if not deleted:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Product not found"
-        )
+        raise product_not_found()
 
 
 @router.post("/{product_id}/increase-stock", response_model=ProductResponse)
@@ -96,11 +87,7 @@ def increase_stock(product_id: int, quantity: int = Query(gt=0)) -> ProductData:
     try:
         updated_product = product_service.increase_stock(product_id, quantity)
     except ValueError as e:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(e)
-        ) from e
+        raise invalid_product_data(message=str(e)) from e
     if updated_product is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Product not found"
-        )
+        raise product_not_found()
     return updated_product
