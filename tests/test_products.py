@@ -29,7 +29,7 @@ def test_root_returns_api_message(client):
     response = client.get("/")
 
     assert response.status_code == 200
-    assert response.json() == {"message": "Dotin Lab Inventory API"}
+    assert response.json() == {"message": "Inventory API"}
 
 
 def test_get_products_returns_all_products(client):

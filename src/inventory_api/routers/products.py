@@ -1,6 +1,6 @@
 from typing import Annotated, cast
 
-from fastapi import APIRouter, Query, status, Depends
+from fastapi import APIRouter, Query, status
 
 from inventory_api.exceptions.http import (
     invalid_product_data,
@@ -16,21 +16,19 @@ from inventory_api.schemas.product import (
     ProductUpdateData,
 )
 from inventory_api.services import product_service
-from inventory_api.dependencies.pagination import get_pagination
 
 router = APIRouter(prefix="/products", tags=["Products"])
 
 
 @router.get("", response_model=list[ProductResponse])
 def get_products(
-    pagination: Annotated[dict[str, int], Depends(get_pagination)],
+    skip: int = Query(default=0, ge=0),
+    limit: int = Query(default=10, ge=1, le=100),
     category: str | None = Query(default=None, min_length=2, max_length=100),
     search: str | None = Query(default=None, min_length=2, max_length=100),
 ) -> list[ProductData]:
     try:
-        products = product_service.get_products(
-            category, search, pagination["skip"], pagination["limit"]
-        )
+        products = product_service.get_products(category, search, skip, limit)
     except ValueError as e:
         raise invalid_product_data(message=str(e)) from e
     return products
