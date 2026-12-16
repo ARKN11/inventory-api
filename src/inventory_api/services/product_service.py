@@ -1,9 +1,9 @@
+from inventory_api.repositories import product_repository
 from inventory_api.schemas.product import (
-    ProductData,
     ProductCreateData,
+    ProductData,
     ProductUpdateData,
 )
-from inventory_api.repositories import product_repository
 
 
 def increase_stock(product_id: int, amount: int) -> ProductData | None:

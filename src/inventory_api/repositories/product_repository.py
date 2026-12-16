@@ -1,4 +1,8 @@
-from inventory_api.schemas.product import ProductData, ProductUpdateData, ProductCreateData
+from inventory_api.schemas.product import (
+    ProductCreateData,
+    ProductData,
+    ProductUpdateData,
+)
 
 products: list[ProductData] = [
     {"id": 10, "name": "Keyboard", "price": 85, "stock": 20, "category": "Electronics"},
@@ -28,7 +32,7 @@ def get_by_id(product_id: int) -> ProductData | None:
 
 def create(product_data: ProductCreateData) -> ProductData:
     new_product: ProductData = {
-        'id': get_next_product_id(),
+        "id": get_next_product_id(),
         **product_data,
     }
     products.append(new_product)

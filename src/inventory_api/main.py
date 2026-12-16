@@ -1,16 +1,27 @@
 import logging
+from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
-from inventory_api.routers.products import router as products_router
+from inventory_api.database.connection import engine
 from inventory_api.middleware.observability import (
     observability_middleware,
 )
+from inventory_api.routers.products import router as products_router
 
 logging.basicConfig(level=logging.INFO)
 
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
+    yield
+    await engine.dispose()
+
+
 app = FastAPI(
     title="Inventory API",
+    lifespan=lifespan,
     description="An inventory management REST API.",
     version="0.1.0",
 )

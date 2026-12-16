@@ -1,4 +1,4 @@
-from typing import Annotated, TypedDict, Self
+from typing import Annotated, Self, TypedDict
 
 from pydantic import (
     BaseModel,
