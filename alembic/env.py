@@ -24,8 +24,6 @@ if config.config_file_name is not None:
 
 target_metadata = Base.metadata
 
-print("Alembic metadata tables:", list(target_metadata.tables.keys()))
-
 
 def include_name(
     name: str | None,
