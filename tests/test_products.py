@@ -4,7 +4,6 @@ import pytest
 from fastapi.testclient import TestClient
 
 from inventory_api import main
-
 from inventory_api.repositories import product_repository as repository
 
 INITIAL_PRODUCTS = [

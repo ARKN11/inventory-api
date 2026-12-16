@@ -1,6 +1,6 @@
-from inventory_api.repositories import product_repository as repository
-
 import pytest
+
+from inventory_api.repositories import product_repository as repository
 
 
 @pytest.fixture(autouse=True)

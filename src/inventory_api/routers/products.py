@@ -1,7 +1,9 @@
 from typing import Annotated, cast
 
-from fastapi import APIRouter, Query, status
+from fastapi import APIRouter, Depends, Query, status
+from sqlalchemy.ext.asyncio import AsyncSession
 
+from inventory_api.database.connection import get_session
 from inventory_api.exceptions.http import (
     invalid_product_data,
     product_not_found,
@@ -16,18 +18,22 @@ from inventory_api.schemas.product import (
     ProductUpdate,
     ProductUpdateData,
 )
-from inventory_api.services import product_service
+from inventory_api.services.product_service import ProductService
 
 router = APIRouter(prefix="/products", tags=["Products"])
 
+SessionDep = Annotated[AsyncSession, Depends(get_session)]
+
 
 @router.get("", response_model=list[ProductResponse])
-def get_products(
+async def get_products(
+    session: SessionDep,
     filters: Annotated[ProductFilters, Query()],
     skip: int = Query(default=0, ge=0),
     limit: int = Query(default=10, ge=1, le=100),
 ) -> list[ProductData]:
-    return product_service.get_products(
+    service = ProductService(session)
+    return await service.get_products(
         filters.category,
         filters.search,
         skip,
@@ -36,54 +42,115 @@ def get_products(
 
 
 @router.get("/{product_id}", response_model=ProductResponse)
-def get_product(product_id: int) -> ProductData:
-    product = product_service.get_product(product_id)
+async def get_product(
+    product_id: int,
+    session: SessionDep,
+) -> ProductData:
+    service = ProductService(session)
+    product = await service.get_product(product_id)
+
     if product is None:
         raise product_not_found()
+
     return product
 
 
-@router.post("", status_code=status.HTTP_201_CREATED, response_model=ProductResponse)
-def create_product(product: ProductCreate) -> ProductData:
-    new_product = product_service.create_product(
-        cast(ProductCreateData, product.model_dump())
-    )
-    return new_product
+@router.post(
+    "",
+    status_code=status.HTTP_201_CREATED,
+    response_model=ProductResponse,
+)
+async def create_product(
+    product: ProductCreate,
+    session: SessionDep,
+) -> ProductData:
+    service = ProductService(session)
+
+    try:
+        return await service.create_product(
+            cast(ProductCreateData, product.model_dump())
+        )
+    except ValueError as error:
+        raise invalid_product_data(str(error)) from error
 
 
 @router.put("/{product_id}", response_model=ProductResponse)
-def update_product(product_id: int, product: ProductReplacement) -> ProductData:
-    new_product = product_service.update_product(
-        product_id, cast(ProductUpdateData, product.model_dump())
-    )
-    if new_product is None:
-        raise product_not_found()
-    return new_product
+async def update_product(
+    product_id: int,
+    product: ProductReplacement,
+    session: SessionDep,
+) -> ProductData:
+    service = ProductService(session)
 
+    try:
+        updated_product = await service.update_product(
+            product_id,
+            cast(ProductUpdateData, product.model_dump()),
+        )
+    except ValueError as error:
+        raise invalid_product_data(str(error)) from error
 
-@router.patch("/{product_id}", response_model=ProductResponse)
-def partial_update_product(product_id: int, product: ProductUpdate) -> ProductData:
-    updated_product = product_service.update_product(
-        product_id, cast(ProductUpdateData, product.model_dump(exclude_unset=True))
-    )
     if updated_product is None:
         raise product_not_found()
+
     return updated_product
 
 
-@router.delete("/{product_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_product(product_id: int) -> None:
-    deleted = product_service.delete_product(product_id)
+@router.patch("/{product_id}", response_model=ProductResponse)
+async def partial_update_product(
+    product_id: int,
+    product: ProductUpdate,
+    session: SessionDep,
+) -> ProductData:
+    service = ProductService(session)
+
+    try:
+        updated_product = await service.update_product(
+            product_id,
+            cast(ProductUpdateData, product.model_dump(exclude_unset=True)),
+        )
+    except ValueError as error:
+        raise invalid_product_data(str(error)) from error
+
+    if updated_product is None:
+        raise product_not_found()
+
+    return updated_product
+
+
+@router.delete(
+    "/{product_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+async def delete_product(
+    product_id: int,
+    session: SessionDep,
+) -> None:
+    service = ProductService(session)
+
+    deleted = await service.delete_product(product_id)
+
     if not deleted:
         raise product_not_found()
 
 
-@router.post("/{product_id}/increase-stock", response_model=ProductResponse)
-def increase_stock(product_id: int, quantity: int = Query(gt=0)) -> ProductData:
+@router.post(
+    "/{product_id}/increase-stock",
+    response_model=ProductResponse,
+)
+async def increase_stock(
+    product_id: int,
+    session: SessionDep,
+    quantity: int = Query(gt=0),
+) -> ProductData:
+    service = ProductService(session)
+
     try:
-        updated_product = product_service.increase_stock(product_id, quantity)
-    except ValueError as e:
-        raise invalid_product_data(message=str(e)) from e
+        updated_product = await service.increase_stock(product_id, quantity)
+    except ValueError as error:
+        raise invalid_product_data(str(error)) from error
+
     if updated_product is None:
         raise product_not_found()
+
     return updated_product
