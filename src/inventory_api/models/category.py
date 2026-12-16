@@ -21,7 +21,6 @@ class Category(Base):
         String(100),
         unique=True,
         nullable=False,
-        index=True,
     )
 
     products: Mapped[list["Product"]] = relationship(

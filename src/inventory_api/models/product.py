@@ -44,12 +44,10 @@ class Product(Base):
         Integer,
         nullable=False,
     )
-
     category_id: Mapped[int] = mapped_column(
-        ForeignKey("categories.id"),
+        ForeignKey("inventory.categories.id"),
         nullable=False,
     )
-
     category: Mapped["Category"] = relationship(
         back_populates="products",
     )
