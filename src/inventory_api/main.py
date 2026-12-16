@@ -11,6 +11,7 @@ from inventory_api.middleware.observability import (
 from inventory_api.routers.products import router as products_router
 
 logging.basicConfig(level=logging.INFO)
+from inventory_api.routers.categories import router as categories_router
 
 
 @asynccontextmanager
@@ -34,4 +35,5 @@ def root() -> dict[str, str]:
     return {"message": "Inventory API"}
 
 
-app.include_router(products_router)
+app.include_router(products_router, prefix="/api/v1")
+app.include_router(categories_router, prefix="/api/v1")

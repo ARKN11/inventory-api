@@ -1,68 +1,74 @@
-from inventory_api.schemas.product import (
-    ProductCreateData,
-    ProductData,
-    ProductUpdateData,
-)
+from decimal import Decimal
 
-products: list[ProductData] = [
-    {"id": 10, "name": "Keyboard", "price": 85, "stock": 20, "category": "Electronics"},
-    {"id": 25, "name": "Mouse", "price": 25, "stock": 50, "category": "Electronics"},
-    {"id": 37, "name": "Monitor", "price": 220, "stock": 15, "category": "Electronics"},
-    {"id": 42, "name": "Chair", "price": 150, "stock": 10, "category": "Furniture"},
-    {"id": 58, "name": "Desk", "price": 300, "stock": 5, "category": "Furniture"},
-    {"id": 63, "name": "Notebook", "price": 5, "stock": 100, "category": "Stationery"},
-]
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
-last_product_id: int = max(product["id"] for product in products) if products else 0
+from inventory_api.models import Category, Product
 
 
-def get_next_product_id() -> int:
-    global last_product_id
-    last_product_id += 1
-    return last_product_id
+class ProductRepository:
+    def __init__(self, session: AsyncSession) -> None:
+        self.session = session
 
+    async def get_by_id(self, product_id: int) -> Product | None:
+        statement = (
+            select(Product)
+            .options(selectinload(Product.category))
+            .where(Product.id == product_id)
+        )
+        result = await self.session.execute(statement)
+        return result.scalar_one_or_none()
 
-def get_by_id(product_id: int) -> ProductData | None:
-    for product in products:
-        if product["id"] == product_id:
-            target_product = product.copy()
-            return target_product
-    return None
+    async def get_all(
+        self,
+        *,
+        skip: int = 0,
+        limit: int = 10,
+        category: str | None = None,
+        search: str | None = None,
+    ) -> list[Product]:
+        statement = select(Product).options(selectinload(Product.category))
 
+        if category is not None:
+            statement = statement.join(Product.category).where(
+                Category.name.ilike(category)
+            )
 
-def create(product_data: ProductCreateData) -> ProductData:
-    new_product: ProductData = {
-        "id": get_next_product_id(),
-        **product_data,
-    }
-    products.append(new_product)
-    return new_product.copy()
+        if search is not None:
+            statement = statement.where(Product.name.ilike(f"%{search}%"))
 
+        statement = statement.offset(skip).limit(limit)
 
-def update(
-    product_id: int,
-    product_data: ProductUpdateData,
-) -> ProductData | None:
-    for index, product in enumerate(products):
-        if product["id"] == product_id:
-            updated_product: ProductData = {
-                **product,
-                **product_data,
-            }
+        result = await self.session.execute(statement)
+        return list(result.scalars().all())
 
-            products[index] = updated_product
-            return updated_product.copy()
+    async def create(
+        self,
+        *,
+        name: str,
+        price: Decimal,
+        stock: int,
+        category: Category,
+    ) -> Product:
+        product = Product(
+            name=name,
+            price=price,
+            stock=stock,
+            category=category,
+        )
 
-    return None
+        self.session.add(product)
+        await self.session.flush()
+        await self.session.refresh(product)
 
+        return product
 
-def delete(product_id: int) -> bool:
-    for index, product in enumerate(products):
-        if product["id"] == product_id:
-            del products[index]
-            return True
-    return False
+    async def update(self, product: Product) -> Product:
+        await self.session.flush()
+        await self.session.refresh(product)
+        return product
 
-
-def get_all() -> list[ProductData]:
-    return [product.copy() for product in products]
+    async def delete(self, product: Product) -> None:
+        await self.session.delete(product)
+        await self.session.flush()
