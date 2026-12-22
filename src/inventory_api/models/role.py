@@ -1,7 +1,13 @@
+from typing import TYPE_CHECKING
+
 from sqlalchemy import String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from inventory_api.database.base import Base
+
+if TYPE_CHECKING:
+    from inventory_api.models.permission import Permission
+    from inventory_api.models.user import User
 
 
 class Role(Base):
