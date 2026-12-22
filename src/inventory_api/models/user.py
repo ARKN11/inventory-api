@@ -6,6 +6,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from inventory_api.database.base import Base
 
 if TYPE_CHECKING:
+    from inventory_api.models.refresh_token import RefreshToken
     from inventory_api.models.role import Role
 
 
@@ -42,4 +43,8 @@ class User(Base):
 
     role: Mapped["Role"] = relationship(
         back_populates="users",
+    )
+
+    refresh_tokens: Mapped[list["RefreshToken"]] = relationship(
+        back_populates="user",
     )
