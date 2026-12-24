@@ -51,11 +51,11 @@ async def test_inventory_manager_can_create_category(
     response = await client.post(
         "/api/v1/categories",
         headers=authorization_header(int(seeded_data["manager_id"])),
-        json={"name": "Furniture"},
+        json={"name": "Office Supplies"},
     )
 
     assert response.status_code == 201
-    assert response.json()["name"] == "Furniture"
+    assert response.json()["name"] == "Office Supplies"
 
 
 @pytest.mark.asyncio
