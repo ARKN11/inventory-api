@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from inventory_api.database.connection import get_session
+from inventory_api.dependencies.permissions import require_permission
 from inventory_api.schemas.category import (
     CategoryCreate,
     CategoryCreateData,
@@ -18,13 +19,21 @@ router = APIRouter(prefix="/categories", tags=["Categories"])
 SessionDep = Annotated[AsyncSession, Depends(get_session)]
 
 
-@router.get("", response_model=list[CategoryResponse])
+@router.get(
+    "",
+    response_model=list[CategoryResponse],
+    dependencies=[Depends(require_permission("categories:read"))],
+)
 async def get_categories(session: SessionDep) -> list[CategoryData]:
     service = CategoryService(session)
     return await service.get_categories()
 
 
-@router.get("/{category_id}", response_model=CategoryResponse)
+@router.get(
+    "/{category_id}",
+    response_model=CategoryResponse,
+    dependencies=[Depends(require_permission("categories:read"))],
+)
 async def get_category(
     category_id: int,
     session: SessionDep,
@@ -45,6 +54,7 @@ async def get_category(
     "",
     status_code=status.HTTP_201_CREATED,
     response_model=CategoryResponse,
+    dependencies=[Depends(require_permission("categories:create"))],
 )
 async def create_category(
     category: CategoryCreate,
@@ -63,7 +73,11 @@ async def create_category(
         ) from error
 
 
-@router.put("/{category_id}", response_model=CategoryResponse)
+@router.put(
+    "/{category_id}",
+    response_model=CategoryResponse,
+    dependencies=[Depends(require_permission("categories:update"))],
+)
 async def update_category(
     category_id: int,
     category: CategoryUpdate,
@@ -94,6 +108,7 @@ async def update_category(
 @router.delete(
     "/{category_id}",
     status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[Depends(require_permission("categories:delete"))],
 )
 async def delete_category(
     category_id: int,
