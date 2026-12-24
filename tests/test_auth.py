@@ -6,7 +6,7 @@ from httpx import AsyncClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from inventory_api.models import RefreshToken
+from inventory_api.models import RefreshToken, User
 from inventory_api.services.token_service import create_access_token
 
 
@@ -42,7 +42,6 @@ async def test_login_rejects_invalid_password(
             "password": "Wrong-password-123",
         },
     )
-
     assert response.status_code == 401
 
 
@@ -50,12 +49,8 @@ async def test_login_rejects_invalid_password(
 async def test_login_rejects_unknown_email(client: AsyncClient) -> None:
     response = await client.post(
         "/api/v1/auth/login",
-        json={
-            "email": "unknown@example.com",
-            "password": "Unknown-password-123",
-        },
+        json={"email": "unknown@example.com", "password": "Unknown-password-123"},
     )
-
     assert response.status_code == 401
 
 
@@ -71,7 +66,6 @@ async def test_login_rejects_inactive_user(
             "password": seeded_data["inactive_password"],
         },
     )
-
     assert response.status_code == 401
 
 
@@ -81,7 +75,6 @@ async def test_login_validates_request_body(client: AsyncClient) -> None:
         "/api/v1/auth/login",
         json={"email": "not-an-email", "password": "short"},
     )
-
     assert response.status_code == 422
 
 
@@ -138,8 +131,43 @@ async def test_refresh_rejects_expired_token(
         "/api/v1/auth/refresh",
         json={"refresh_token": raw_token},
     )
-
     assert response.status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_refresh_rejects_inactive_user(
+    client: AsyncClient,
+    seeded_data: dict[str, int | str],
+    test_session_factory: async_sessionmaker[AsyncSession],
+) -> None:
+    login_response = await client.post(
+        "/api/v1/auth/login",
+        json={
+            "email": "manager@example.com",
+            "password": seeded_data["manager_password"],
+        },
+    )
+    raw_token = login_response.json()["refresh_token"]
+
+    async with test_session_factory() as session:
+        user = await session.get(User, int(seeded_data["manager_id"]))
+        assert user is not None
+        user.is_active = False
+        await session.commit()
+
+    response = await client.post(
+        "/api/v1/auth/refresh",
+        json={"refresh_token": raw_token},
+    )
+    assert response.status_code == 401
+
+    token_hash = hashlib.sha256(raw_token.encode()).hexdigest()
+    async with test_session_factory() as session:
+        stored_token = await session.scalar(
+            select(RefreshToken).where(RefreshToken.token_hash == token_hash)
+        )
+        assert stored_token is not None
+        assert stored_token.revoked_at is not None
 
 
 @pytest.mark.asyncio
@@ -194,7 +222,6 @@ async def test_logout_revokes_refresh_token(
         "/api/v1/auth/logout",
         json={"refresh_token": refresh_token},
     )
-
     assert logout_response.status_code == 204
     assert logout_response.content == b""
 
@@ -211,14 +238,12 @@ async def test_logout_rejects_unknown_refresh_token(client: AsyncClient) -> None
         "/api/v1/auth/logout",
         json={"refresh_token": "unknown-refresh-token"},
     )
-
     assert response.status_code == 401
 
 
 @pytest.mark.asyncio
 async def test_refresh_rejects_invalid_request_body(client: AsyncClient) -> None:
     response = await client.post("/api/v1/auth/refresh", json={})
-
     assert response.status_code == 422
 
 
@@ -266,7 +291,6 @@ async def test_access_token_can_authenticate_after_login(
         "/api/v1/products",
         headers={"Authorization": f"Bearer {access_token}"},
     )
-
     assert response.status_code == 200
 
 
@@ -276,10 +300,8 @@ async def test_access_token_for_inactive_user_is_rejected(
     seeded_data: dict[str, int | str],
 ) -> None:
     access_token = create_access_token(int(seeded_data["inactive_user_id"]))
-
     response = await client.get(
         "/api/v1/products",
         headers={"Authorization": f"Bearer {access_token}"},
     )
-
     assert response.status_code == 401
