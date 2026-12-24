@@ -1,223 +1,247 @@
-# Inventory API
+# Inventory Management System
 
-A database-backed inventory management REST API built with **FastAPI**, **Pydantic v2**, **SQLAlchemy 2**, and **PostgreSQL**. The project is developed as part of the Dotin Lab Backend Internship.
+A full-stack inventory management application with an asynchronous REST API and a Persian, right-to-left administration dashboard. The backend is built with **FastAPI**, **SQLAlchemy 2**, **Pydantic v2**, and **PostgreSQL**; the frontend uses **React**, **TypeScript**, and **Vite**.
 
 ## Features
 
-- Product and category CRUD operations.
-- Product filtering, searching, and pagination.
-- PostgreSQL persistence and Alembic migrations.
-- Password hashing with Argon2id.
-- JWT access tokens (HS256) and opaque refresh tokens.
-- Refresh-token rotation, reuse detection, and revocation.
-- Role-based access control (RBAC) with database-backed permissions.
-- User, role, and permission management endpoints.
-- Async database access with SQLAlchemy.
-- Integration tests, Ruff linting, and MyPy type checking.
+- Product and category management (create, read, update, delete).
+- Product search, filtering, and pagination.
+- Stock management.
+- JWT authentication with short-lived access tokens and rotating refresh tokens.
+- Refresh-token reuse detection and revocation.
+- Database-backed role-based access control (RBAC).
+- User, role, and permission administration.
+- Async database operations and Alembic migrations.
+- Responsive Persian RTL admin dashboard.
+- PostgreSQL-backed tests, Ruff linting, and MyPy type checking.
 
 ## Architecture
 
-The application follows a layered structure:
+The backend uses a layered design:
 
 ```text
 src/inventory_api/
-├── database/       # Engine, sessions, migrations support, seed and admin CLI
+├── database/       # Engine, sessions, migrations, RBAC seed and admin CLI
 ├── dependencies/   # Authentication and permission dependencies
-├── exceptions/     # Shared HTTP exception helpers
+├── exceptions/     # HTTP exception helpers
 ├── middleware/     # Request observability
 ├── models/         # SQLAlchemy models
-├── repositories/   # Database access
-├── routers/        # HTTP endpoints
-├── schemas/        # Pydantic request/response models
-└── services/       # Business and security logic
+├── repositories/   # Data access
+├── routers/        # API endpoints
+├── schemas/        # Pydantic schemas
+└── services/       # Business logic
+
+frontend/           # React + TypeScript admin dashboard
 ```
 
-The main request flow is:
+Request flow:
 
 ```text
-Client -> Middleware -> Router -> Dependency -> Service -> Repository -> PostgreSQL
+Client → Middleware → Router → Dependencies → Service → Repository → PostgreSQL
 ```
 
-## Requirements
+## Technology
 
 - Python 3.12+
-- [uv](https://docs.astral.sh/uv/)
-- PostgreSQL 15+
-- Git
+- FastAPI
+- SQLAlchemy 2 (async)
+- Pydantic v2 and pydantic-settings
+- PostgreSQL
+- Alembic
+- JWT (HS256), Argon2id, opaque refresh tokens
+- React 19, TypeScript, Vite
+- Docker Compose
+- uv, pytest, Ruff, MyPy
 
-## Local setup
+## Local development
 
-### 1. Install dependencies
+### Prerequisites
+
+Install [Python 3.12+](https://www.python.org/), [uv](https://docs.astral.sh/uv/), [Docker](https://www.docker.com/), and [Node.js](https://nodejs.org/) with npm.
+
+### 1. Clone and configure the backend
 
 ```bash
+git clone https://github.com/ARKN11/inventory-api.git
+cd inventory-api
 uv sync --all-groups
-```
-
-### 2. Configure environment
-
-Copy the example file and edit the database credentials:
-
-```bash
 cp .env.example .env
 ```
 
-Generate a strong JWT signing secret:
+Generate a JWT secret:
 
 ```bash
 openssl rand -hex 32
 ```
 
-Put the generated value in `JWT_SECRET_KEY`. The application requires at least 32 bytes. Never commit `.env` or share its contents.
+Configure the root `.env` file. For the included local Docker database, use the same password for the PostgreSQL container and database URLs:
 
-`DATABASE_URL` is used by the application. `TEST_DATABASE_URL` is used by the integration-test fixture to create and drop an isolated temporary schema. The test database user must have permission to create schemas and tables.
+```dotenv
+POSTGRES_ADMIN_PASSWORD=replace-with-a-strong-local-password
+DATABASE_URL=postgresql+asyncpg://inventory_admin:replace-with-a-strong-local-password@localhost:5432/inventory_db
+TEST_DATABASE_URL=postgresql+asyncpg://inventory_admin:replace-with-a-strong-local-password@localhost:5432/inventory_db
+JWT_SECRET_KEY=paste-the-generated-secret-here
+JWT_ALGORITHM=HS256
+ACCESS_TOKEN_EXPIRE_MINUTES=15
+REFRESH_TOKEN_EXPIRE_DAYS=7
+```
 
-### 3. Apply migrations
+Keep `.env` private and never commit credentials or secrets.
+
+### 2. Start PostgreSQL
+
+From the repository root:
+
+```bash
+docker compose up -d
+docker compose ps
+```
+
+The Compose configuration starts PostgreSQL and persists its data in a Docker volume.
+
+### 3. Initialize the database
+
+Apply the migrations and create the initial roles and permissions:
 
 ```bash
 uv run alembic upgrade head
-```
-
-### 4. Seed roles and permissions
-
-```bash
 uv run python -m inventory_api.database.seed
 ```
 
-The seed is additive and idempotent: it creates missing roles, permissions, and associations without deleting existing records.
-
-### 5. Create the first administrator
+Create the first administrator:
 
 ```bash
 uv run python -m inventory_api.database.create_admin
 ```
 
-The command prompts for an email and password. Passwords must contain 8–128 characters. There is no public registration endpoint.
+The command prompts for the administrator email and password. Public user registration is not provided.
 
-### 6. Start the API
+### 4. Run the backend
 
 ```bash
 uv run fastapi dev
 ```
 
+- API: http://127.0.0.1:8000
 - Swagger UI: http://127.0.0.1:8000/docs
 - ReDoc: http://127.0.0.1:8000/redoc
 
-## Authentication
+### 5. Run the frontend
 
-### Login
+Open a second terminal:
 
-`POST /api/v1/auth/login`
-
-Request:
-
-```json
-{
-  "email": "admin@example.com",
-  "password": "your-password"
-}
+```bash
+cd frontend
+cp .env.example .env
+npm install
+npm run dev
 ```
 
-The response contains a short-lived access token and a refresh token.
+Dashboard: http://localhost:5173
 
-### Access tokens
+The frontend uses `VITE_API_BASE_URL` from `frontend/.env`. Its default value is:
 
-- JWT signed with HS256.
-- Default lifetime: 15 minutes.
-- The API reloads the user and current role permissions from PostgreSQL on authenticated requests.
-- Inactive users are rejected even if their access token has not expired.
+```dotenv
+VITE_API_BASE_URL=http://127.0.0.1:8000/api/v1
+```
 
-### Refresh tokens
+The backend is configured to allow the two local Vite development origins. Configure CORS explicitly before deploying the frontend elsewhere.
 
-- Cryptographically random opaque values.
-- Only SHA-256 hashes are stored in PostgreSQL.
-- Default lifetime: 7 days.
-- Rotation invalidates the previous token.
-- Reuse of a rotated token revokes all active refresh sessions for that user.
+## Authentication and security
+
+- Access tokens are HS256-signed JWTs (15-minute default lifetime).
+- Refresh tokens are cryptographically random opaque values; only their SHA-256 hashes are stored.
+- Refresh-token rotation invalidates the previous token.
+- Reuse of a rotated refresh token revokes the user's active refresh sessions.
 - Logout revokes the submitted refresh token.
+- Authenticated requests reload the user and current role permissions from the database.
+- Inactive users are rejected even if their access token has not expired.
+- Passwords are hashed with Argon2id.
 
-Access tokens are stateless and remain valid until expiry; logout revokes refresh capability, while deactivating a user blocks authenticated requests immediately.
+Logging out revokes refresh capability; an already issued access token remains valid until expiry. Deactivating a user blocks authenticated requests immediately.
 
 ## Roles and permissions
 
-The seed defines three initial roles:
+The initial RBAC seed creates these roles:
 
-| Role | Intended access |
+| Role | Access |
 | --- | --- |
-| `admin` | User, role, and permission administration |
-| `inventory_manager` | Product, category, and inventory management |
-| `viewer` | Read-only product, category, and inventory access |
+| `admin` | Full access to products, categories, inventory, users, roles, and permissions. |
+| `inventory_manager` | Manage products, categories, and inventory; no user or role administration. |
+| `viewer` | Read-only access to products, categories, and inventory. |
 
-Permissions are stored in PostgreSQL and evaluated on every authenticated request. Role-permission changes therefore affect existing access tokens on the next request.
+Permissions are stored in PostgreSQL and checked on each authenticated request. Changes to a user's role or role permissions take effect on subsequent requests.
 
-### Access-control endpoints
+System roles cannot be renamed or deleted. Roles assigned to users cannot be deleted. The admin role is protected from losing its core user, role, and permission-management permissions. Administrators cannot modify their own account through the user-management endpoint.
 
-| Method | Endpoint | Required permission |
-| --- | --- | --- |
-| GET | `/api/v1/users` | `users:read` |
-| POST | `/api/v1/users` | `users:create` |
-| PATCH | `/api/v1/users/{user_id}` | `users:update` |
-| GET | `/api/v1/roles` | `roles:read` |
-| POST | `/api/v1/roles` | `roles:create` |
-| PATCH | `/api/v1/roles/{role_id}` | `roles:update` |
-| DELETE | `/api/v1/roles/{role_id}` | `roles:delete` |
-| GET | `/api/v1/permissions` | `permissions:read` |
-| PUT | `/api/v1/roles/{role_id}/permissions` | `permissions:assign` |
+The seed operation is additive and idempotent: it creates missing roles, permissions, and associations without deleting existing data.
 
-System roles cannot be renamed or deleted. Roles assigned to users cannot be deleted. The admin role cannot lose its core user, role, and permission-management permissions. An administrator cannot modify their own account through the user-management endpoint.
+## API overview
 
-### Product and category permissions
+All API routes are prefixed with `/api/v1`.
 
-- Product reads: `products:read`
-- Product creation: `products:create`
-- Product updates: `products:update`
-- Product deletion: `products:delete`
-- Category operations: `categories:read/create/update/delete`
-- Stock updates: `inventory:update`
-- Inventory reads: `inventory:read`
+| Area | Method | Endpoint | Purpose |
+| --- | --- | --- | --- |
+| Authentication | POST | `/auth/login` | Authenticate and issue tokens |
+| Authentication | POST | `/auth/refresh` | Rotate refresh token |
+| Authentication | POST | `/auth/logout` | Revoke refresh token |
+| Products | GET | `/products` | List, filter, search, and paginate products |
+| Products | GET | `/products/{product_id}` | Get a product |
+| Products | POST | `/products` | Create a product |
+| Products | PUT/PATCH | `/products/{product_id}` | Replace or update a product |
+| Products | DELETE | `/products/{product_id}` | Delete a product |
+| Inventory | POST | `/products/{product_id}/increase-stock` | Increase product stock |
+| Categories | GET | `/categories` | List categories |
+| Categories | GET | `/categories/{category_id}` | Get a category |
+| Categories | POST | `/categories` | Create a category |
+| Categories | PUT | `/categories/{category_id}` | Update a category |
+| Categories | DELETE | `/categories/{category_id}` | Delete a category |
+| Users | GET/POST | `/users` | List or create users |
+| Users | PATCH | `/users/{user_id}` | Update a user |
+| Roles | GET/POST | `/roles` | List or create roles |
+| Roles | PATCH/DELETE | `/roles/{role_id}` | Update or delete a role |
+| Permissions | GET | `/permissions` | List permissions |
+| Permissions | PUT | `/roles/{role_id}/permissions` | Assign permissions to a role |
 
-## Testing and quality
+Interactive API documentation is available at `/docs` when the backend is running.
 
-Run the integration tests with the test environment loaded:
+## Tests and code quality
+
+The integration-test suite uses PostgreSQL and creates an isolated schema for each test. The configured test database user must be allowed to create and drop schemas.
+
+Run tests:
 
 ```bash
 uv run --env-file .env pytest -v
 ```
 
-Run Ruff and MyPy:
+Run static checks:
 
 ```bash
 uv run ruff check src tests
 uv run mypy src
 ```
 
-The test fixture creates a unique PostgreSQL schema per test and drops it afterward. The test database role must be allowed to create schemas.
+Build the frontend:
 
-GitHub Actions runs Ruff, MyPy, and the PostgreSQL-backed test suite for pushes to the main, develop, and feature branches and for pull requests.
-
-## Security notes
-
-- Use a unique, randomly generated JWT secret of at least 32 bytes.
-- Keep environment files and credentials out of version control.
-- Run the database with a least-privilege application role; use a separate test role with schema-creation permissions.
-- Use HTTPS in deployed environments.
-- Configure production CORS, trusted hosts, rate limiting, database backups, and secret rotation at deployment time.
-- Review audit logging and session-management requirements before exposing the API publicly.
-
-## Project context
-
-Developed as part of the **Dotin Lab Backend Internship**, with an emphasis on maintainable architecture, modern asynchronous Python, database-backed application design, and security fundamentals.
-
-## Frontend dashboard
-
-A Persian, RTL, responsive React admin dashboard is available in frontend/.
-
-~~~bash
+```bash
 cd frontend
-cp .env.example .env
-npm install
-npm run dev
-~~~
+npm run build
+```
 
-The Vite development server runs at http://localhost:5173 and connects to the API at http://127.0.0.1:8000 by default. Configure VITE_API_BASE_URL in frontend/.env when using a different API address.
+GitHub Actions runs backend quality checks and PostgreSQL-backed tests for pushes and pull requests.
 
-The backend allows the two local Vite origins for development. Production deployments must explicitly configure trusted frontend origins and use HTTPS.
+## Production deployment
+
+The included Compose file is intended for local development. Before production deployment:
+
+- Use a dedicated least-privilege database user for the application and a separate test database/user.
+- Set strong, unique secrets through the deployment environment; never use development credentials.
+- Serve the API and dashboard over HTTPS.
+- Restrict CORS to the deployed frontend origin.
+- Configure trusted hosts, rate limiting, database backups, monitoring, and secret rotation.
+- Review operational logging and session-management requirements before public exposure.
+
+---
+
+Developed as a Dotin Lab Backend Internship project.
