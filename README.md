@@ -206,3 +206,18 @@ GitHub Actions runs Ruff, MyPy, and the PostgreSQL-backed test suite for pushes 
 ## Project context
 
 Developed as part of the **Dotin Lab Backend Internship**, with an emphasis on maintainable architecture, modern asynchronous Python, database-backed application design, and security fundamentals.
+
+## Frontend dashboard
+
+A Persian, RTL, responsive React admin dashboard is available in frontend/.
+
+~~~bash
+cd frontend
+cp .env.example .env
+npm install
+npm run dev
+~~~
+
+The Vite development server runs at http://localhost:5173 and connects to the API at http://127.0.0.1:8000 by default. Configure VITE_API_BASE_URL in frontend/.env when using a different API address.
+
+The backend allows the two local Vite origins for development. Production deployments must explicitly configure trusted frontend origins and use HTTPS.
