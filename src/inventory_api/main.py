@@ -8,10 +8,11 @@ from inventory_api.database.connection import engine
 from inventory_api.middleware.observability import (
     observability_middleware,
 )
+from inventory_api.routers.auth import router as auth_router
+from inventory_api.routers.categories import router as categories_router
 from inventory_api.routers.products import router as products_router
 
 logging.basicConfig(level=logging.INFO)
-from inventory_api.routers.categories import router as categories_router
 
 
 @asynccontextmanager
@@ -37,3 +38,4 @@ def root() -> dict[str, str]:
 
 app.include_router(products_router, prefix="/api/v1")
 app.include_router(categories_router, prefix="/api/v1")
+app.include_router(auth_router, prefix="/api/v1")
