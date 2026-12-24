@@ -1,10 +1,9 @@
 import logging
-
-from fastapi.middleware.cors import CORSMiddleware
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
 from inventory_api.database.connection import engine
 from inventory_api.middleware.observability import observability_middleware
