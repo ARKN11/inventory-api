@@ -12,10 +12,10 @@ from sqlalchemy.ext.asyncio import (
     create_async_engine,
 )
 
-import inventory_api.dependencies.authentication as authentication
 from inventory_api.config import settings
 from inventory_api.database.base import Base
 from inventory_api.database.connection import get_session
+from inventory_api.dependencies import authentication
 from inventory_api.main import app
 from inventory_api.models import Category, Permission, Product, Role, User
 from inventory_api.services.password_service import hash_password

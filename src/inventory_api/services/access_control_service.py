@@ -4,7 +4,12 @@ from sqlalchemy.orm import selectinload
 
 from inventory_api.models import Permission, Role, User
 from inventory_api.schemas.permission import PermissionResponse
-from inventory_api.schemas.role import RoleCreate, RolePermissionUpdate, RoleResponse, RoleUpdate
+from inventory_api.schemas.role import (
+    RoleCreate,
+    RolePermissionUpdate,
+    RoleResponse,
+    RoleUpdate,
+)
 from inventory_api.schemas.user import UserCreate, UserResponse, UserUpdate
 from inventory_api.services.password_service import hash_password
 
@@ -93,7 +98,9 @@ class AccessControlService:
                     .where(Role.name == "admin", User.is_active.is_(True))
                 )
                 if active_admin_count is not None and active_admin_count <= 1:
-                    raise ValueError("The last active admin cannot be deactivated or demoted.")
+                    raise ValueError(
+                        "The last active admin cannot be deactivated or demoted."
+                    )
 
             if data.is_active is not None:
                 user.is_active = data.is_active
@@ -206,7 +213,8 @@ class AccessControlService:
                 selected_names = {permission.name for permission in permissions}
                 if not ADMIN_REQUIRED_PERMISSIONS.issubset(selected_names):
                     raise ValueError(
-                        "The admin role must retain all user, role, and permission management permissions."
+                        "The admin role must retain all user, role, and "
+                        "permission management permissions."
                     )
 
             role.permissions = permissions
