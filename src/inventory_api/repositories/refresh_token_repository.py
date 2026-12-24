@@ -17,12 +17,9 @@ class RefreshTokenRepository:
         for_update: bool = False,
     ) -> RefreshToken | None:
         statement = select(RefreshToken).where(RefreshToken.token_hash == token_hash)
-
         if for_update:
             statement = statement.with_for_update()
-
         result = await self.session.execute(statement)
-
         return result.scalar_one_or_none()
 
     async def create(
@@ -36,10 +33,8 @@ class RefreshTokenRepository:
             token_hash=token_hash,
             expires_at=expires_at,
         )
-
         self.session.add(refresh_token)
         await self.session.flush()
-
         return refresh_token
 
     async def revoke(
@@ -50,7 +45,6 @@ class RefreshTokenRepository:
     ) -> None:
         refresh_token.revoked_at = revoked_at
         refresh_token.replaced_by_id = replaced_by_id
-
         await self.session.flush()
 
     async def revoke_all_for_user(
@@ -64,13 +58,10 @@ class RefreshTokenRepository:
                 RefreshToken.user_id == user_id,
                 RefreshToken.revoked_at.is_(None),
             )
+            .order_by(RefreshToken.id)
             .with_for_update()
         )
-
         result = await self.session.execute(statement)
-        refresh_tokens = result.scalars().all()
-
-        for refresh_token in refresh_tokens:
+        for refresh_token in result.scalars().all():
             refresh_token.revoked_at = revoked_at
-
         await self.session.flush()
