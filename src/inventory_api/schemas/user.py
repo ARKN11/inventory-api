@@ -3,7 +3,7 @@ from typing import Annotated
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, SecretStr
 
 UserEmail = Annotated[EmailStr, Field(max_length=255)]
-UserPassword = Annotated[SecretStr, Field(min_length=12, max_length=128)]
+UserPassword = Annotated[SecretStr, Field(min_length=8, max_length=128)]
 
 
 class UserBase(BaseModel):
@@ -21,3 +21,7 @@ class UserResponse(UserBase):
     id: int
     is_active: bool
     role_id: int
+
+
+class UserLogin(UserBase):
+    password: UserPassword
