@@ -25,11 +25,7 @@ class UserRepository:
         password_hash: str,
         role_id: int,
     ) -> User:
-        user = User(
-            email=email,
-            password_hash=password_hash,
-            role_id=role_id,
-        )
+        user = User(email=email, password_hash=password_hash, role_id=role_id)
         self.session.add(user)
         await self.session.flush()
         return user
