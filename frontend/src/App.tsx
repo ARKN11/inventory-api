@@ -1,7 +1,7 @@
 import {useEffect,useMemo,useState,type FormEvent,type ReactNode} from "react";
 import {AnimatePresence,motion} from "framer-motion";
 import {Activity,Boxes,ChevronLeft,LayoutDashboard,LogOut,Menu,Package,Plus,RefreshCw,Search,ShieldCheck,Tags,Trash2,Users,Warehouse,X,AlertCircle,Pencil,Check,LockKeyhole,Sparkles} from "lucide-react";
-import {api,clearTokens,hasSession,saveTokens,type Product,type Category} from "./api";
+import {api,clearTokens,hasSession,saveTokens,type Product,type Category,type User,type Role} from "./api";
 import {UsersPage as ManagedUsersPage,RolesPage as ManagedRolesPage} from "./Management";
 type Page="dashboard"|"products"|"categories"|"users"|"roles";
 const nav:{id:Page;label:string;icon:typeof LayoutDashboard;group:string}[]=[{id:"dashboard",label:"نمای کلی",icon:LayoutDashboard,group:"اصلی"},{id:"products",label:"محصولات",icon:Package,group:"مدیریت انبار"},{id:"categories",label:"دسته‌بندی‌ها",icon:Tags,group:"مدیریت انبار"},{id:"users",label:"کاربران",icon:Users,group:"دسترسی‌ها"},{id:"roles",label:"نقش‌ها و مجوزها",icon:ShieldCheck,group:"دسترسی‌ها"}];
