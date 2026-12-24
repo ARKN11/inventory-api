@@ -1,9 +1,10 @@
 import hashlib
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from httpx import AsyncClient
 from sqlalchemy import select
-from sqlalchemy.ext.asyncio import async_sessionmaker, AsyncSession
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from inventory_api.models import RefreshToken
 from inventory_api.services.token_service import create_access_token
@@ -107,6 +108,38 @@ async def test_refresh_rotates_refresh_token(
     new_tokens = refresh_response.json()
     assert new_tokens["access_token"]
     assert new_tokens["refresh_token"] != old_refresh_token
+
+
+@pytest.mark.asyncio
+async def test_refresh_rejects_expired_token(
+    client: AsyncClient,
+    seeded_data: dict[str, int | str],
+    test_session_factory: async_sessionmaker[AsyncSession],
+) -> None:
+    login_response = await client.post(
+        "/api/v1/auth/login",
+        json={
+            "email": "manager@example.com",
+            "password": seeded_data["manager_password"],
+        },
+    )
+    raw_token = login_response.json()["refresh_token"]
+    token_hash = hashlib.sha256(raw_token.encode()).hexdigest()
+
+    async with test_session_factory() as session:
+        refresh_token = await session.scalar(
+            select(RefreshToken).where(RefreshToken.token_hash == token_hash)
+        )
+        assert refresh_token is not None
+        refresh_token.expires_at = datetime.now(UTC) - timedelta(seconds=1)
+        await session.commit()
+
+    response = await client.post(
+        "/api/v1/auth/refresh",
+        json={"refresh_token": raw_token},
+    )
+
+    assert response.status_code == 401
 
 
 @pytest.mark.asyncio

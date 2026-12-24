@@ -22,6 +22,16 @@ from inventory_api.services.password_service import hash_password
 
 TEST_SCHEMA = f"inventory_test_{uuid4().hex}"
 
+MANAGER_PASSWORD = "Manager-password-123"
+VIEWER_PASSWORD = "Viewer-password-123"
+ADMIN_PASSWORD = "Admin-password-123"
+INACTIVE_PASSWORD = "Inactive-password-123"
+
+MANAGER_PASSWORD_HASH = hash_password(MANAGER_PASSWORD)
+VIEWER_PASSWORD_HASH = hash_password(VIEWER_PASSWORD)
+ADMIN_PASSWORD_HASH = hash_password(ADMIN_PASSWORD)
+INACTIVE_PASSWORD_HASH = hash_password(INACTIVE_PASSWORD)
+
 ROLE_PERMISSIONS = {
     "admin": [
         "users:read",
@@ -54,7 +64,7 @@ ROLE_PERMISSIONS = {
 }
 
 
-@pytest.fixture(scope="session")
+@pytest.fixture
 async def test_engine() -> AsyncIterator[AsyncEngine]:
     database_url = os.getenv("TEST_DATABASE_URL", settings.database_url)
     engine = create_async_engine(
@@ -64,17 +74,21 @@ async def test_engine() -> AsyncIterator[AsyncEngine]:
             "schema_translate_map": {"inventory": TEST_SCHEMA},
         },
     )
+    schema_created = False
 
     try:
         async with engine.begin() as connection:
             await connection.execute(text(f'CREATE SCHEMA "{TEST_SCHEMA}"'))
+            schema_created = True
             await connection.run_sync(Base.metadata.create_all)
 
         yield engine
     finally:
-        async with engine.begin() as connection:
-            await connection.run_sync(Base.metadata.drop_all)
-            await connection.execute(text(f'DROP SCHEMA "{TEST_SCHEMA}" CASCADE'))
+        if schema_created:
+            async with engine.begin() as connection:
+                await connection.execute(
+                    text(f'DROP SCHEMA "{TEST_SCHEMA}" CASCADE')
+                )
         await engine.dispose()
 
 
@@ -141,44 +155,76 @@ async def seeded_data(
         session.add_all(roles.values())
         await session.flush()
 
-        manager_password = "Manager-password-123"
-        viewer_password = "Viewer-password-123"
-        admin_password = "Admin-password-123"
-        inactive_password = "Inactive-password-123"
-
         manager = User(
             email="manager@example.com",
-            password_hash=hash_password(manager_password),
+            password_hash=MANAGER_PASSWORD_HASH,
             role=roles["inventory_manager"],
         )
         viewer = User(
             email="viewer@example.com",
-            password_hash=hash_password(viewer_password),
+            password_hash=VIEWER_PASSWORD_HASH,
             role=roles["viewer"],
         )
         admin = User(
             email="admin@example.com",
-            password_hash=hash_password(admin_password),
+            password_hash=ADMIN_PASSWORD_HASH,
             role=roles["admin"],
         )
         inactive_user = User(
             email="inactive@example.com",
-            password_hash=hash_password(inactive_password),
+            password_hash=INACTIVE_PASSWORD_HASH,
             role=roles["inventory_manager"],
             is_active=False,
         )
 
-        category = Category(name="Electronics")
-        session.add_all([manager, viewer, admin, inactive_user, category])
+        electronics = Category(name="Electronics")
+        furniture = Category(name="Furniture")
+        stationery = Category(name="Stationery")
+        session.add_all(
+            [manager, viewer, admin, inactive_user, electronics, furniture, stationery]
+        )
         await session.flush()
 
-        product = Product(
-            name="Test Keyboard",
-            price=85,
-            stock=20,
-            category=category,
-        )
-        session.add(product)
+        products = [
+            Product(
+                name="Test Keyboard",
+                price=85,
+                stock=20,
+                category=electronics,
+            ),
+            Product(
+                name="Test Mouse",
+                price=25,
+                stock=50,
+                category=electronics,
+            ),
+            Product(
+                name="Test Monitor",
+                price=220,
+                stock=15,
+                category=electronics,
+            ),
+            Product(
+                name="Test Chair",
+                price=150,
+                stock=10,
+                category=furniture,
+            ),
+            Product(
+                name="Test Desk",
+                price=300,
+                stock=5,
+                category=furniture,
+            ),
+            Product(
+                name="Test Notebook",
+                price=5,
+                stock=100,
+                category=stationery,
+            ),
+        ]
+        session.add_all(products)
+        await session.flush()
         await session.commit()
 
         return {
@@ -186,10 +232,10 @@ async def seeded_data(
             "viewer_id": viewer.id,
             "admin_id": admin.id,
             "inactive_user_id": inactive_user.id,
-            "category_id": category.id,
-            "product_id": product.id,
-            "manager_password": manager_password,
-            "viewer_password": viewer_password,
-            "admin_password": admin_password,
-            "inactive_password": inactive_password,
+            "category_id": electronics.id,
+            "product_id": products[0].id,
+            "manager_password": MANAGER_PASSWORD,
+            "viewer_password": VIEWER_PASSWORD,
+            "admin_password": ADMIN_PASSWORD,
+            "inactive_password": INACTIVE_PASSWORD,
         }

@@ -30,6 +30,14 @@ async def test_products_reject_invalid_access_token(client: AsyncClient) -> None
 
 
 @pytest.mark.asyncio
+async def test_root_returns_api_message(client: AsyncClient) -> None:
+    response = await client.get("/")
+
+    assert response.status_code == 200
+    assert response.json() == {"message": "Inventory API"}
+
+
+@pytest.mark.asyncio
 async def test_inventory_manager_can_read_products(
     client: AsyncClient,
     seeded_data: dict[str, int | str],
@@ -40,8 +48,7 @@ async def test_inventory_manager_can_read_products(
     )
 
     assert response.status_code == 200
-    assert len(response.json()) == 1
-    assert response.json()[0]["name"] == "Test Keyboard"
+    assert len(response.json()) == 6
 
 
 @pytest.mark.asyncio
@@ -68,6 +75,72 @@ async def test_admin_without_product_permission_is_forbidden(
     )
 
     assert response.status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_products_filter_by_category_and_search(
+    client: AsyncClient,
+    seeded_data: dict[str, int | str],
+) -> None:
+    response = await client.get(
+        "/api/v1/products",
+        params={"category": "electronics", "search": "key"},
+        headers=authorization_header(int(seeded_data["manager_id"])),
+    )
+
+    assert response.status_code == 200
+    assert [product["name"] for product in response.json()] == ["Test Keyboard"]
+
+
+@pytest.mark.parametrize(
+    "params",
+    [
+        {"limit": 0},
+        {"limit": 101},
+        {"skip": -1},
+        {"search": "x"},
+    ],
+)
+@pytest.mark.asyncio
+async def test_products_reject_invalid_query_parameters(
+    client: AsyncClient,
+    seeded_data: dict[str, int | str],
+    params: dict[str, int | str],
+) -> None:
+    response = await client.get(
+        "/api/v1/products",
+        params=params,
+        headers=authorization_header(int(seeded_data["manager_id"])),
+    )
+
+    assert response.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_get_product_returns_matching_product(
+    client: AsyncClient,
+    seeded_data: dict[str, int | str],
+) -> None:
+    response = await client.get(
+        f"/api/v1/products/{seeded_data['product_id']}",
+        headers=authorization_header(int(seeded_data["manager_id"])),
+    )
+
+    assert response.status_code == 200
+    assert response.json()["name"] == "Test Keyboard"
+
+
+@pytest.mark.asyncio
+async def test_get_product_returns_404_for_unknown_id(
+    client: AsyncClient,
+    seeded_data: dict[str, int | str],
+) -> None:
+    response = await client.get(
+        "/api/v1/products/999999",
+        headers=authorization_header(int(seeded_data["manager_id"])),
+    )
+
+    assert response.status_code == 404
 
 
 @pytest.mark.asyncio
@@ -144,7 +217,7 @@ async def test_inventory_manager_can_create_product(
 
 
 @pytest.mark.asyncio
-async def test_product_create_validates_payload(
+async def test_product_create_rejects_invalid_data(
     client: AsyncClient,
     seeded_data: dict[str, int | str],
 ) -> None:
@@ -154,6 +227,27 @@ async def test_product_create_validates_payload(
         json={
             "name": "Invalid Product",
             "price": 0,
+            "stock": 10,
+            "category": "Electronics",
+        },
+    )
+
+    assert response.status_code == 422
+
+
+@pytest.mark.parametrize("name", ["   ", ""])
+@pytest.mark.asyncio
+async def test_product_create_rejects_invalid_names(
+    client: AsyncClient,
+    seeded_data: dict[str, int | str],
+    name: str,
+) -> None:
+    response = await client.post(
+        "/api/v1/products",
+        headers=authorization_header(int(seeded_data["manager_id"])),
+        json={
+            "name": name,
+            "price": 25,
             "stock": 10,
             "category": "Electronics",
         },
@@ -174,12 +268,32 @@ async def test_inventory_manager_can_update_product(
             "name": "Updated Keyboard",
             "price": 95,
             "stock": 25,
-            "category": "Electronics",
+            "category": "Furniture",
         },
     )
 
     assert response.status_code == 200
     assert response.json()["name"] == "Updated Keyboard"
+    assert response.json()["category"] == "Furniture"
+
+
+@pytest.mark.asyncio
+async def test_put_returns_404_for_unknown_product(
+    client: AsyncClient,
+    seeded_data: dict[str, int | str],
+) -> None:
+    response = await client.put(
+        "/api/v1/products/999999",
+        headers=authorization_header(int(seeded_data["manager_id"])),
+        json={
+            "name": "Missing Product",
+            "price": 40,
+            "stock": 30,
+            "category": "Electronics",
+        },
+    )
+
+    assert response.status_code == 404
 
 
 @pytest.mark.asyncio
@@ -199,6 +313,62 @@ async def test_viewer_cannot_update_product(
     )
 
     assert response.status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_patch_updates_only_supplied_fields(
+    client: AsyncClient,
+    seeded_data: dict[str, int | str],
+) -> None:
+    response = await client.patch(
+        f"/api/v1/products/{seeded_data['product_id']}",
+        headers=authorization_header(int(seeded_data["manager_id"])),
+        json={"price": 35},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["price"] == 35
+    assert response.json()["name"] == "Test Keyboard"
+    assert response.json()["stock"] == 20
+
+
+@pytest.mark.asyncio
+async def test_patch_rejects_explicit_null_values(
+    client: AsyncClient,
+    seeded_data: dict[str, int | str],
+) -> None:
+    product_url = f"/api/v1/products/{seeded_data['product_id']}"
+    headers = authorization_header(int(seeded_data["manager_id"]))
+
+    response = await client.patch(
+        product_url,
+        headers=headers,
+        json={"name": None, "price": 35},
+    )
+
+    assert response.status_code == 422
+    assert any(
+        "Field 'name' cannot be set to None" in error["msg"]
+        for error in response.json()["detail"]
+    )
+    unchanged_product = await client.get(product_url, headers=headers)
+    assert unchanged_product.status_code == 200
+    assert unchanged_product.json()["name"] == "Test Keyboard"
+    assert unchanged_product.json()["price"] == 85
+
+
+@pytest.mark.asyncio
+async def test_patch_rejects_empty_body(
+    client: AsyncClient,
+    seeded_data: dict[str, int | str],
+) -> None:
+    response = await client.patch(
+        f"/api/v1/products/{seeded_data['product_id']}",
+        headers=authorization_header(int(seeded_data["manager_id"])),
+        json={},
+    )
+
+    assert response.status_code == 422
 
 
 @pytest.mark.asyncio
@@ -229,6 +399,19 @@ async def test_inventory_manager_can_delete_product(
 
 
 @pytest.mark.asyncio
+async def test_delete_returns_404_for_unknown_product(
+    client: AsyncClient,
+    seeded_data: dict[str, int | str],
+) -> None:
+    response = await client.delete(
+        "/api/v1/products/999999",
+        headers=authorization_header(int(seeded_data["manager_id"])),
+    )
+
+    assert response.status_code == 404
+
+
+@pytest.mark.asyncio
 async def test_viewer_cannot_increase_stock(
     client: AsyncClient,
     seeded_data: dict[str, int | str],
@@ -255,3 +438,46 @@ async def test_inventory_manager_can_increase_stock(
 
     assert response.status_code == 200
     assert response.json()["stock"] == 25
+
+
+@pytest.mark.parametrize("quantity", [0, -5])
+@pytest.mark.asyncio
+async def test_increase_stock_rejects_non_positive_quantity(
+    client: AsyncClient,
+    seeded_data: dict[str, int | str],
+    quantity: int,
+) -> None:
+    response = await client.post(
+        f"/api/v1/products/{seeded_data['product_id']}/increase-stock",
+        params={"quantity": quantity},
+        headers=authorization_header(int(seeded_data["manager_id"])),
+    )
+
+    assert response.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_increase_stock_requires_quantity(
+    client: AsyncClient,
+    seeded_data: dict[str, int | str],
+) -> None:
+    response = await client.post(
+        f"/api/v1/products/{seeded_data['product_id']}/increase-stock",
+        headers=authorization_header(int(seeded_data["manager_id"])),
+    )
+
+    assert response.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_increase_stock_returns_404_for_unknown_product(
+    client: AsyncClient,
+    seeded_data: dict[str, int | str],
+) -> None:
+    response = await client.post(
+        "/api/v1/products/999999/increase-stock",
+        params={"quantity": 5},
+        headers=authorization_header(int(seeded_data["manager_id"])),
+    )
+
+    assert response.status_code == 404
