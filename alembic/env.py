@@ -10,7 +10,15 @@ from sqlalchemy.schema import SchemaItem
 from alembic import context
 from inventory_api.config import settings
 from inventory_api.database.base import Base
-from inventory_api.models import Category, Product  # noqa: F401
+from inventory_api.models import (  # noqa: F401
+    Category,
+    Permission,
+    Product,
+    RefreshToken,
+    Role,
+    RolePermission,
+    User,
+)
 
 config = context.config
 

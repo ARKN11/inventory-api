@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from inventory_api.database.connection import get_session
+from inventory_api.dependencies.permissions import require_permission
 from inventory_api.exceptions.http import (
     invalid_product_data,
     product_not_found,
@@ -25,7 +26,11 @@ router = APIRouter(prefix="/products", tags=["Products"])
 SessionDep = Annotated[AsyncSession, Depends(get_session)]
 
 
-@router.get("", response_model=list[ProductResponse])
+@router.get(
+    "",
+    response_model=list[ProductResponse],
+    dependencies=[Depends(require_permission("products:read"))],
+)
 async def get_products(
     session: SessionDep,
     filters: Annotated[ProductFilters, Query()],
@@ -41,7 +46,11 @@ async def get_products(
     )
 
 
-@router.get("/{product_id}", response_model=ProductResponse)
+@router.get(
+    "/{product_id}",
+    response_model=ProductResponse,
+    dependencies=[Depends(require_permission("products:read"))],
+)
 async def get_product(
     product_id: int,
     session: SessionDep,
@@ -59,6 +68,7 @@ async def get_product(
     "",
     status_code=status.HTTP_201_CREATED,
     response_model=ProductResponse,
+    dependencies=[Depends(require_permission("products:create"))],
 )
 async def create_product(
     product: ProductCreate,
@@ -74,7 +84,11 @@ async def create_product(
         raise invalid_product_data(str(error)) from error
 
 
-@router.put("/{product_id}", response_model=ProductResponse)
+@router.put(
+    "/{product_id}",
+    response_model=ProductResponse,
+    dependencies=[Depends(require_permission("products:update"))],
+)
 async def update_product(
     product_id: int,
     product: ProductReplacement,
@@ -96,7 +110,11 @@ async def update_product(
     return updated_product
 
 
-@router.patch("/{product_id}", response_model=ProductResponse)
+@router.patch(
+    "/{product_id}",
+    response_model=ProductResponse,
+    dependencies=[Depends(require_permission("products:update"))],
+)
 async def partial_update_product(
     product_id: int,
     product: ProductUpdate,
@@ -121,6 +139,7 @@ async def partial_update_product(
 @router.delete(
     "/{product_id}",
     status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[Depends(require_permission("products:delete"))],
 )
 async def delete_product(
     product_id: int,
@@ -137,6 +156,7 @@ async def delete_product(
 @router.post(
     "/{product_id}/increase-stock",
     response_model=ProductResponse,
+    dependencies=[Depends(require_permission("inventory:update"))],
 )
 async def increase_stock(
     product_id: int,

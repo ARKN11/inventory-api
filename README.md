@@ -1,345 +1,208 @@
 # Inventory API
 
-A RESTful API for managing products and inventory operations, built with **FastAPI**, **Pydantic v2**, and modern Python.
+A database-backed inventory management REST API built with **FastAPI**, **Pydantic v2**, **SQLAlchemy 2**, and **PostgreSQL**. The project is developed as part of the Dotin Lab Backend Internship.
 
-This project is being developed as part of the Dotin Lab Backend Internship. Its primary goal is to build a clean, maintainable, and well-tested backend application while applying professional Python and FastAPI development practices.
+## Features
 
-## Overview
-
-Inventory API provides endpoints for managing product information and performing basic inventory operations.
-
-The application currently uses in-memory storage and is designed as a learning project that will progressively evolve toward a database-backed backend application.
-
-### Current Features
-
-- Create, retrieve, update, and delete products.
-- Retrieve a list of products.
-- Filter products by category.
-- Search products by name.
-- Paginate product listings using `skip` and `limit`.
-- Increase product stock.
-- Validate request data using Pydantic.
-- Return appropriate HTTP status codes and error responses.
-- Generate a unique request ID for each request.
-- Measure request processing time.
-- Log request lifecycle information.
-- Automated API and repository tests.
-- Static type checking with MyPy.
-
-## Technology Stack
-
-| Technology  | Purpose                                  |
-| ----------- | ---------------------------------------- |
-| Python      | Main programming language                |
-| FastAPI     | API framework                            |
-| Pydantic v2 | Data validation and serialization        |
-| Uvicorn     | ASGI server                              |
-| uv          | Python project and dependency management |
-| pytest      | Automated testing                        |
-| HTTPX       | HTTP client for API tests                |
-| MyPy        | Static type checking                     |
-| Git         | Version control                          |
-| Docker      | Development infrastructure               |
-| PostgreSQL  | Planned database integration             |
-
-## Project Structure
-
-```text
-inventory-api/
-│
-├── src/
-│   └── inventory_api/
-│       │
-│       ├── main.py
-│       │
-│       ├── routers/
-│       │   └── products.py
-│       │
-│       ├── schemas/
-│       │   └── product.py
-│       │
-│       ├── services/
-│       │   └── product_service.py
-│       │
-│       ├── repositories/
-│       │   └── product_repository.py
-│       │
-│       └── middleware/
-│           └── observability.py
-│
-├── tests/
-│   ├── test_products.py
-│   └── test_product_repository.py
-│
-├── pyproject.toml
-├── uv.lock
-├── .gitignore
-└── README.md
-```
+- Product and category CRUD operations.
+- Product filtering, searching, and pagination.
+- PostgreSQL persistence and Alembic migrations.
+- Password hashing with Argon2id.
+- JWT access tokens (HS256) and opaque refresh tokens.
+- Refresh-token rotation, reuse detection, and revocation.
+- Role-based access control (RBAC) with database-backed permissions.
+- User, role, and permission management endpoints.
+- Async database access with SQLAlchemy.
+- Integration tests, Ruff linting, and MyPy type checking.
 
 ## Architecture
 
-The application follows a **Monolithic Architecture with Layer-Based Organization**.
-
-The application runs as a single deployable unit, while its source code is separated into components with distinct responsibilities.
-
-### Application Layers
-
-#### 1. Router Layer
-
-Location: `routers/`
-
-Responsible for:
-
-- Defining API endpoints.
-- Handling HTTP requests and responses.
-- Validating request parameters.
-- Returning appropriate HTTP status codes.
-- Translating application errors into HTTP responses.
-
-#### 2. Schema Layer
-
-Location: `schemas/`
-
-Responsible for:
-
-- Defining request and response models.
-- Validating incoming data.
-- Defining reusable field constraints.
-- Providing typed data structures.
-
-Pydantic models are used for runtime validation and serialization.
-
-#### 3. Service Layer
-
-Location: `services/`
-
-Responsible for:
-
-- Implementing application and business logic.
-- Coordinating operations.
-- Applying inventory-related rules.
-- Communicating with the data access layer.
-
-#### 4. Repository Layer
-
-Location: `repositories/`
-
-Responsible for:
-
-- Providing data access operations.
-- Managing the current in-memory product collection.
-- Encapsulating basic CRUD operations.
-
-The repository implementation is currently based on an in-memory data structure. Its long-term role will be evaluated during database integration.
-
-#### 5. Middleware Layer
-
-Location: `middleware/`
-
-Responsible for cross-cutting request processing.
-
-The current observability middleware:
-
-- Generates a request ID.
-- Records request processing time.
-- Logs request lifecycle information.
-- Adds `X-Request-ID` and `X-Process-Time` response headers when a response is available.
-
-### Request Lifecycle
-
-A typical product request follows this flow:
+The application follows a layered structure:
 
 ```text
-Client
-  |
-  v
-Middleware
-  |
-  v
-Router
-  |
-  v
-Service
-  |
-  v
-Repository
-  |
-  v
-In-Memory Storage
+src/inventory_api/
+├── database/       # Engine, sessions, migrations support, seed and admin CLI
+├── dependencies/   # Authentication and permission dependencies
+├── exceptions/     # Shared HTTP exception helpers
+├── middleware/     # Request observability
+├── models/         # SQLAlchemy models
+├── repositories/   # Database access
+├── routers/        # HTTP endpoints
+├── schemas/        # Pydantic request/response models
+└── services/       # Business and security logic
 ```
 
-The response travels back through the application layers and middleware to the client.
-
-## API Endpoints
-
-Base URL:
+The main request flow is:
 
 ```text
-http://127.0.0.1:8000
+Client -> Middleware -> Router -> Dependency -> Service -> Repository -> PostgreSQL
 ```
 
-| Method | Endpoint                                | Description                |
-| ------ | --------------------------------------- | -------------------------- |
-| GET    | `/`                                     | Root endpoint              |
-| GET    | `/products`                             | Retrieve products          |
-| GET    | `/products/{product_id}`                | Retrieve a product         |
-| POST   | `/products`                             | Create a product           |
-| PUT    | `/products/{product_id}`                | Replace a product          |
-| PATCH  | `/products/{product_id}`                | Partially update a product |
-| DELETE | `/products/{product_id}`                | Delete a product           |
-| POST   | `/products/{product_id}/increase-stock` | Increase product stock     |
+## Requirements
 
-### Product Filtering and Pagination
+- Python 3.12+
+- [uv](https://docs.astral.sh/uv/)
+- PostgreSQL 15+
+- Git
 
-The product listing endpoint supports:
+## Local setup
 
-- `category`: Filter products by category.
-- `search`: Search products by name.
-- `skip`: Number of records to skip.
-- `limit`: Maximum number of records to return.
-
-Example:
-
-```http
-GET /products?category=Electronics&search=keyboard&skip=0&limit=10
-```
-
-### Example Product Request
-
-Create a product:
-
-```http
-POST /products
-Content-Type: application/json
-```
-
-```json
-{
-  "name": "Keyboard",
-  "price": 85,
-  "stock": 20,
-  "category": "Electronics"
-}
-```
-
-Example response:
-
-```json
-{
-  "id": 64,
-  "name": "Keyboard",
-  "price": 85,
-  "stock": 20,
-  "category": "Electronics"
-}
-```
-
-The product ID shown is illustrative; actual IDs depend on the current in-memory data.
-
-## Getting Started
-
-### Prerequisites
-
-- Python 3.12 or newer.
-- uv package manager.
-- Git.
-
-### 1. Clone the Repository
-
-```bash
-git clone https://github.com/ARKN11/inventory-api.git
-cd inventory-api
-```
-
-### 2. Install Dependencies
+### 1. Install dependencies
 
 ```bash
 uv sync --all-groups
 ```
 
-### 3. Run the Development Server
+### 2. Configure environment
+
+Copy the example file and edit the database credentials:
+
+```bash
+cp .env.example .env
+```
+
+Generate a strong JWT signing secret:
+
+```bash
+openssl rand -hex 32
+```
+
+Put the generated value in `JWT_SECRET_KEY`. The application requires at least 32 bytes. Never commit `.env` or share its contents.
+
+`DATABASE_URL` is used by the application. `TEST_DATABASE_URL` is used by the integration-test fixture to create and drop an isolated temporary schema. The test database user must have permission to create schemas and tables.
+
+### 3. Apply migrations
+
+```bash
+uv run alembic upgrade head
+```
+
+### 4. Seed roles and permissions
+
+```bash
+uv run python -m inventory_api.database.seed
+```
+
+The seed is additive and idempotent: it creates missing roles, permissions, and associations without deleting existing records.
+
+### 5. Create the first administrator
+
+```bash
+uv run python -m inventory_api.database.create_admin
+```
+
+The command prompts for an email and password. Passwords must contain 8–128 characters. There is no public registration endpoint.
+
+### 6. Start the API
 
 ```bash
 uv run fastapi dev
 ```
 
-The API will be available at:
+- Swagger UI: http://127.0.0.1:8000/docs
+- ReDoc: http://127.0.0.1:8000/redoc
 
-```text
-http://127.0.0.1:8000
+## Authentication
+
+### Login
+
+`POST /api/v1/auth/login`
+
+Request:
+
+```json
+{
+  "email": "admin@example.com",
+  "password": "your-password"
+}
 ```
 
-### 4. Explore API Documentation
+The response contains a short-lived access token and a refresh token.
 
-FastAPI automatically generates interactive API documentation.
+### Access tokens
 
-- Swagger UI: `http://127.0.0.1:8000/docs`
-- ReDoc: `http://127.0.0.1:8000/redoc`
+- JWT signed with HS256.
+- Default lifetime: 15 minutes.
+- The API reloads the user and current role permissions from PostgreSQL on authenticated requests.
+- Inactive users are rejected even if their access token has not expired.
 
-## Testing and Code Quality
+### Refresh tokens
 
-### Run Tests
+- Cryptographically random opaque values.
+- Only SHA-256 hashes are stored in PostgreSQL.
+- Default lifetime: 7 days.
+- Rotation invalidates the previous token.
+- Reuse of a rotated token revokes all active refresh sessions for that user.
+- Logout revokes the submitted refresh token.
+
+Access tokens are stateless and remain valid until expiry; logout revokes refresh capability, while deactivating a user blocks authenticated requests immediately.
+
+## Roles and permissions
+
+The seed defines three initial roles:
+
+| Role | Intended access |
+| --- | --- |
+| `admin` | User, role, and permission administration |
+| `inventory_manager` | Product, category, and inventory management |
+| `viewer` | Read-only product, category, and inventory access |
+
+Permissions are stored in PostgreSQL and evaluated on every authenticated request. Role-permission changes therefore affect existing access tokens on the next request.
+
+### Access-control endpoints
+
+| Method | Endpoint | Required permission |
+| --- | --- | --- |
+| GET | `/api/v1/users` | `users:read` |
+| POST | `/api/v1/users` | `users:create` |
+| PATCH | `/api/v1/users/{user_id}` | `users:update` |
+| GET | `/api/v1/roles` | `roles:read` |
+| POST | `/api/v1/roles` | `roles:create` |
+| PATCH | `/api/v1/roles/{role_id}` | `roles:update` |
+| DELETE | `/api/v1/roles/{role_id}` | `roles:delete` |
+| GET | `/api/v1/permissions` | `permissions:read` |
+| PUT | `/api/v1/roles/{role_id}/permissions` | `permissions:assign` |
+
+System roles cannot be renamed or deleted. Roles assigned to users cannot be deleted. The admin role cannot lose its core user, role, and permission-management permissions. An administrator cannot modify their own account through the user-management endpoint.
+
+### Product and category permissions
+
+- Product reads: `products:read`
+- Product creation: `products:create`
+- Product updates: `products:update`
+- Product deletion: `products:delete`
+- Category operations: `categories:read/create/update/delete`
+- Stock updates: `inventory:update`
+- Inventory reads: `inventory:read`
+
+## Testing and quality
+
+Run the integration tests with the test environment loaded:
 
 ```bash
-uv run pytest -q
+uv run --env-file .env pytest -v
 ```
 
-### Run Static Type Checking
+Run Ruff and MyPy:
 
 ```bash
+uv run ruff check src tests
 uv run mypy src
 ```
 
-### Check Code Formatting and Whitespace
+The test fixture creates a unique PostgreSQL schema per test and drops it afterward. The test database role must be allowed to create schemas.
 
-```bash
-git diff --check
-```
+GitHub Actions runs Ruff, MyPy, and the PostgreSQL-backed test suite for pushes to the main, develop, and feature branches and for pull requests.
 
-## Current Limitations
+## Security notes
 
-The project is still under active development.
+- Use a unique, randomly generated JWT secret of at least 32 bytes.
+- Keep environment files and credentials out of version control.
+- Run the database with a least-privilege application role; use a separate test role with schema-creation permissions.
+- Use HTTPS in deployed environments.
+- Configure production CORS, trusted hosts, rate limiting, database backups, and secret rotation at deployment time.
+- Review audit logging and session-management requirements before exposing the API publicly.
 
-Current limitations include:
+## Project context
 
-- Product data is stored in memory.
-- Data is lost when the application restarts.
-- There is no persistent database integration yet.
-- There is no authentication or authorization system.
-- There is no multi-warehouse inventory management.
-- There is no inventory movement history.
-- The current repository implementation is not yet backed by SQLAlchemy or PostgreSQL.
-
-These limitations are intentional at this stage of development.
-
-## Development Roadmap
-
-The project will progressively evolve through the following areas:
-
-1. Architecture refinement and code quality improvements.
-2. Advanced Python concepts, including asynchronous programming and generators.
-3. PostgreSQL integration and SQLAlchemy 2.
-4. Database migrations using Alembic.
-5. Authentication and authorization.
-6. Automated testing and improved error handling.
-7. Docker-based application deployment.
-8. Additional inventory management capabilities.
-
-Further features will be introduced based on actual application requirements rather than architectural patterns alone.
-
-## Development Philosophy
-
-The project emphasizes:
-
-- Separation of responsibilities.
-- Readable and maintainable code.
-- Strong typing and data validation.
-- Meaningful automated tests.
-- Explicit architectural decisions.
-- Incremental development through Git branches and pull requests.
-- Understanding implementation decisions rather than simply adding features.
-
-## Project Context
-
-Developed as part of the **Dotin Lab Backend Internship**, with a focus on professional backend engineering practices and modern Python development.
+Developed as part of the **Dotin Lab Backend Internship**, with an emphasis on maintainable architecture, modern asynchronous Python, database-backed application design, and security fundamentals.

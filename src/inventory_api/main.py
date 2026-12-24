@@ -5,13 +5,13 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from inventory_api.database.connection import engine
-from inventory_api.middleware.observability import (
-    observability_middleware,
-)
+from inventory_api.middleware.observability import observability_middleware
+from inventory_api.routers.access_control import router as access_control_router
+from inventory_api.routers.auth import router as auth_router
+from inventory_api.routers.categories import router as categories_router
 from inventory_api.routers.products import router as products_router
 
 logging.basicConfig(level=logging.INFO)
-from inventory_api.routers.categories import router as categories_router
 
 
 @asynccontextmanager
@@ -37,3 +37,5 @@ def root() -> dict[str, str]:
 
 app.include_router(products_router, prefix="/api/v1")
 app.include_router(categories_router, prefix="/api/v1")
+app.include_router(auth_router, prefix="/api/v1")
+app.include_router(access_control_router, prefix="/api/v1")
