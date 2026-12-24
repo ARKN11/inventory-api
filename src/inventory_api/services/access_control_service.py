@@ -111,7 +111,12 @@ class AccessControlService:
             return UserResponse.model_validate(user)
 
     async def list_roles(self) -> list[RoleResponse]:
-        result = await self.session.scalars(select(Role).order_by(Role.id))
+        statement = (
+            select(Role)
+            .options(selectinload(Role.permissions))
+            .order_by(Role.id)
+        )
+        result = await self.session.scalars(statement)
         return [RoleResponse.model_validate(role) for role in result.all()]
 
     async def create_role(self, data: RoleCreate) -> RoleResponse:
@@ -122,7 +127,11 @@ class AccessControlService:
             if existing is not None:
                 raise ValueError("A role with this name already exists.")
 
-            role = Role(name=data.name, description=data.description)
+            role = Role(
+                name=data.name,
+                description=data.description,
+                permissions=[],
+            )
             self.session.add(role)
             await self.session.flush()
             return RoleResponse.model_validate(role)
@@ -134,7 +143,10 @@ class AccessControlService:
     ) -> RoleResponse | None:
         async with self.session.begin():
             role = await self.session.scalar(
-                select(Role).where(Role.id == role_id).with_for_update()
+                select(Role)
+                .options(selectinload(Role.permissions))
+                .where(Role.id == role_id)
+                .with_for_update()
             )
             if role is None:
                 return None

@@ -2,6 +2,8 @@ from typing import Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from inventory_api.schemas.permission import PermissionResponse
+
 
 class RoleCreate(BaseModel):
     name: str = Field(
@@ -36,6 +38,7 @@ class RoleResponse(BaseModel):
     id: int
     name: str
     description: str | None
+    permissions: list[PermissionResponse] = Field(default_factory=list)
 
 
 class RolePermissionUpdate(BaseModel):

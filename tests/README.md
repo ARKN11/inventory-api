@@ -1,17 +1,20 @@
 # Automated tests
 
-Run the test suite from the repository root:
+Run the PostgreSQL-backed integration suite from the repository root:
 
-    uv run pytest
+```bash
+uv run --env-file .env pytest -v
+```
 
-The tests use PostgreSQL and create a uniquely named temporary schema for each test
-run. The schema is removed when the test session finishes, so the application's
-normal inventory schema and its data are not modified.
+The test fixture creates a uniquely named temporary schema and drops it after each
+test. It does not modify the application's normal `inventory` schema.
 
-By default, the test suite uses DATABASE_URL from the project's .env file.
-To use a separate test database, set TEST_DATABASE_URL before running pytest:
+The fixture reads `TEST_DATABASE_URL` from the process environment and falls back
+to `DATABASE_URL`. When using `.env`, pass `--env-file .env` to `uv run` so
+the variable is exported to the pytest process.
 
-    TEST_DATABASE_URL='postgresql+asyncpg://user:password@localhost:5432/inventory_test_db' uv run pytest
+The configured test database user must be allowed to create and drop schemas.
+PostgreSQL must be running before the tests start.
 
-The configured database user must be allowed to create and drop schemas. PostgreSQL
-must be running before the tests start.
+The suite covers authentication, refresh-token lifecycle, RBAC, user management,
+role management, permission assignment, products, and categories.

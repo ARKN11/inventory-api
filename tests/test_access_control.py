@@ -163,6 +163,9 @@ async def test_admin_can_assign_permissions_to_role(
         json={"permission_ids": [product_read_id]},
     )
     assert response.status_code == 200
+    assert [item["name"] for item in response.json()["permissions"]] == [
+        "products:read"
+    ]
 
 
 @pytest.mark.asyncio
