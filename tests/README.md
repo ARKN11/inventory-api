@@ -18,3 +18,5 @@ PostgreSQL must be running before the tests start.
 
 The suite covers authentication, refresh-token lifecycle, RBAC, user management,
 role management, permission assignment, products, and categories.
+
+CI runs Ruff, MyPy, and this PostgreSQL-backed test suite for pull requests and pushes to supported branches.
