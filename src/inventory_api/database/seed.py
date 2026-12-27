@@ -32,6 +32,16 @@ PERMISSIONS: dict[str, str] = {
 
 ROLE_PERMISSIONS: dict[str, tuple[str, ...]] = {
     "admin": (
+        "products:read",
+        "products:create",
+        "products:update",
+        "products:delete",
+        "categories:read",
+        "categories:create",
+        "categories:update",
+        "categories:delete",
+        "inventory:read",
+        "inventory:update",
         "users:read",
         "users:create",
         "users:update",

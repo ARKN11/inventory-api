@@ -3,3 +3,17 @@
 @media(max-width:1100px){.sidebar{width:225px}main{margin-right:225px}.page{padding:27px 24px}.topbar{padding:0 24px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.role-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:760px){.sidebar{transform:translateX(105%);transition:transform .25s;width:270px;box-shadow:-10px 0 40px #1e29451a}.sidebar.open{transform:translateX(0)}.backdrop{display:block;position:fixed;inset:0;background:#18203a66;z-index:19}.mobile-close,.hamburger{display:grid;place-items:center;border:0;background:transparent;color:#81899b}.brand .mobile-close{margin-right:auto}.hamburger{margin-left:7px}main{margin-right:0}.topbar{height:60px;padding:0 15px}.page{padding:22px 15px 32px}.heading h1{font-size:21px}.heading p{max-width:260px;line-height:1.8}.dashboard-grid,.split{grid-template-columns:1fr}.stats{gap:9px}.stat{padding:13px}.stat>b{font-size:21px}.welcome{padding:16px}.welcome b{font-size:14px}.footer{padding:13px 15px}}
 @media(max-width:480px){.role-grid{grid-template-columns:1fr}.heading{align-items:flex-start;flex-wrap:wrap}.heading>button{margin-top:7px}.stats{grid-template-columns:1fr 1fr}.stat-top{font-size:9px}.stat>b{font-size:19px}.login-card{padding:24px 20px}.toolbar{gap:8px}}
+
+/* Access-control management */
+.field select,.field input[type="checkbox"]{accent-color:var(--primary)}
+.field select{height:39px;border:1px solid #e9ecf3;border-radius:9px;padding:0 10px;background:#fff;color:var(--ink);font:inherit;font-size:10px}
+.role-actions{display:flex;align-items:center;gap:7px;margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}
+.role-actions .secondary{height:32px;padding:0 9px;font-size:9px}
+.role-actions .row-action{margin:0}
+.permission-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;max-height:300px;overflow:auto;padding:2px}
+.permission-option{display:flex;align-items:flex-start;gap:8px;padding:10px;border:1px solid var(--line);border-radius:9px;cursor:pointer}
+.permission-option input{margin-top:3px;accent-color:var(--primary)}
+.permission-option span,.permission-option b,.permission-option small{display:block}
+.permission-option b{font-size:9px;color:#42495d}
+.permission-option small{font-size:8px;color:var(--muted);margin-top:3px}
+@media(max-width:520px){.permission-list{grid-template-columns:1fr}.role-actions{flex-wrap:wrap}}
