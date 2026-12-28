@@ -36,3 +36,9 @@ dist/
 .DS_Store
 Thumbs.db
 python.md
+# Node.js / Frontend
+node_modules/
+*.tsbuildinfo
+
+# Frontend build artifacts
+frontend/dist/
